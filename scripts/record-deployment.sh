@@ -16,14 +16,14 @@ block="$(cast to-dec "$(echo "$receipt" | jq -r '.blockNumber')")"
 deployer="$(echo "$receipt" | jq -r '.from')"
 [ "$(cast chain-id --rpc-url "$rpc")" = "$chain_id" ] || { echo "RPC is not chain $chain_id" >&2; exit 65; }
 code_hash="$(cast code --rpc-url "$rpc" "$address" | cast keccak)"
-view() { cast call --rpc-url "$rpc" "$address" "$@"; }
+view() { cast call --rpc-url "$rpc" "$address" "$@" | awk '{print $1}'; }
 commit="$(git -C "$root" rev-parse --verify -q HEAD || echo uncommitted)"
 
 mkdir -p "$root/deployments"
 jq -n \
   --argjson chainId "$chain_id" --arg escrow "$(cast to-check-sum-address "$address")" --arg tx "$tx" --argjson block "$block" \
   --arg deployer "$deployer" --arg codeHash "$code_hash" --arg commit "$commit" --arg explorer "$explorer" \
-  --arg nativeCap "$(view 'capOf(address)(uint256)' 0x0000000000000000000000000000000000000000 | awk '{print $1}')" \
+  --arg nativeCap "$(view 'capOf(address)(uint256)' 0x0000000000000000000000000000000000000000)" \
   --arg review "$(view 'reviewPeriod()(uint64)')" --arg grace "$(view 'gracePeriod()(uint64)')" \
   --arg maxMilestones "$(view 'maxMilestones()(uint16)')" --arg recordedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   '{chainId: $chainId, escrow: $escrow, deployTx: $tx, deployBlock: $block, deployer: $deployer,
