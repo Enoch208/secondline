@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { useConnection } from "wagmi";
+
+import { Banner } from "@/components/orders/notice";
+import { amountText, OrderChip } from "@/components/orders/status";
+import { OrvButton } from "@/components/orv";
+import { PageHeader } from "@/components/pages/PageHeader";
+import { Tile, TileSkeleton } from "@/components/pages/Tile";
+import { CopyHex } from "@/components/ui/mono";
+import { orderActions } from "@/lib/actions";
+import { deployment } from "@/lib/deployment";
+import { escrow } from "@/lib/escrow";
+import { roleOf } from "@/lib/order-model";
+import { useClock } from "@/lib/use-periods";
+import { useOrder } from "@/lib/use-order";
+
+import { MilestonesCard } from "./milestones-card";
+import { OrderActions } from "./order-actions";
+import { Timeline } from "./timeline";
+import { WithdrawCard } from "./withdraw-card";
+
+function Party({ label, address }: { readonly label: string; readonly address: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="t-micro text-orv-ink-2">{label}</span>
+      <CopyHex value={address} label={label} />
+    </span>
+  );
+}
+
+export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
+  const connection = useConnection();
+  const state = useOrder(orderId);
+  const clock = useClock();
+  const shell = (body: React.ReactNode) => <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 p-6 max-[809.98px]:p-4">{body}</div>;
+  if (state.status === "unavailable") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="warning">{deployment.status === "missing" ? deployment.reason : "Escrow unavailable."}</Banner></>);
+  if (state.status === "missing") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="warning">No order exists with this ID on this contract.</Banner></>);
+  if (state.status === "error") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="danger">{`Could not read this order from ${deployment.chain.name}: ${state.message}`}</Banner></>);
+  if (state.status === "loading" || escrow === null) return shell(<><PageHeader title={`Order #${orderId}`} description="Reading from chain…" /><TileSkeleton /></>);
+  const { order, milestones, refetch } = state;
+  const role = roleOf(order, milestones, connection.address);
+  const version = `${order.revision}:${order.terminalCount}`;
+  return shell(
+    <>
+      <PageHeader
+        title={`Order #${orderId}`}
+        description={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Party label="Customer" address={order.customer} />
+            <Party label="Original provider" address={order.originalProvider} />
+            <Party label="Resolver" address={order.resolver} />
+          </span>
+        }
+        actions={
+          <>
+            <OrderChip status={order.status} />
+            {role === "customer" && order.status === "Active" ? (
+              <OrvButton size="sm" variant="secondary" asChild>
+                <Link href={`/orders/${orderId}/handoff`}>Hand off work</Link>
+              </OrvButton>
+            ) : null}
+          </>
+        }
+      />
+      <section aria-label="Balances" className="grid grid-cols-4 gap-3 max-[1199.98px]:grid-cols-2">
+        <Tile accent label="In escrow" value={amountText(order.remaining, order.asset)} sub="Unfinished milestones only" />
+        <Tile label="Paid to providers" value={amountText(order.providerAllocated, order.asset)} sub="Allocated as withdrawable credit" />
+        <Tile label="Credited to customer" value={amountText(order.customerRefundAllocated, order.asset)} sub="Refunds and handoff savings" />
+        <Tile label="Funded" value={amountText(order.funded, order.asset)} sub={`Revision ${order.revision} · ${order.terminalCount}/${order.milestoneCount} done`} />
+      </section>
+      <WithdrawCard asset={order.asset} version={version} />
+      <OrderActions order={order} actions={connection.address === undefined || clock === null ? [] : orderActions(order, connection.address, clock.now)} onDone={refetch} />
+      <MilestonesCard order={order} milestones={milestones} account={connection.address} clock={clock} contract={escrow.address} onDone={refetch} />
+      <Timeline orderId={orderId} version={version} />
+    </>,
+  );
+}

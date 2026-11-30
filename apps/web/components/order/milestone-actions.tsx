@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { Address, Hex } from "viem";
+import { simulateContract, writeContract } from "wagmi/actions";
+
+import { OrvButton } from "@/components/orv";
+import { TxStatus } from "@/components/ui/tx-status";
+import type { MilestoneAction } from "@/lib/actions";
+import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { useEscrowWrite } from "@/lib/use-escrow-write";
+
+import { EvidenceForm, ReasonForm } from "./evidence-form";
+
+type Simple = "approve" | "claim" | "refund";
+
+const LABEL: Record<Simple, string> = { approve: "Approve and pay", claim: "Claim payment", refund: "Refund to me" };
+
+export function MilestoneActions({ order, milestone, actions, contract, onDone }: {
+  readonly order: OrderView;
+  readonly milestone: MilestoneView;
+  readonly actions: readonly MilestoneAction[];
+  readonly contract: Address;
+  readonly onDone: () => void;
+}) {
+  const write = useEscrowWrite();
+  const [form, setForm] = useState<"submit" | "dispute" | null>(null);
+  const id = milestone.id;
+
+  async function simple(action: Simple) {
+    const receipt = await write.run(async ({ config, call, account }) => {
+      if (action === "approve") {
+        const { request } = await simulateContract(config, { ...call, account, functionName: "approveMilestone", args: [order.id, id] });
+        return () => writeContract(config, request);
+      }
+      if (action === "claim") {
+        const { request } = await simulateContract(config, { ...call, account, functionName: "claimUncontested", args: [order.id, id] });
+        return () => writeContract(config, request);
+      }
+      const { request } = await simulateContract(config, { ...call, account, functionName: "refundOpen", args: [order.id, id, order.revision, 0n, "0x"] });
+      return () => writeContract(config, request);
+    });
+    if (receipt !== null) onDone();
+  }
+
+  async function commit(kind: "submit" | "dispute", hash: Hex) {
+    const receipt = await write.run(async ({ config, call, account }) => {
+      if (kind === "submit") {
+        const { request } = await simulateContract(config, { ...call, account, functionName: "submitMilestone", args: [order.id, id, hash] });
+        return () => writeContract(config, request);
+      }
+      const { request } = await simulateContract(config, { ...call, account, functionName: "disputeMilestone", args: [order.id, id, hash] });
+      return () => writeContract(config, request);
+    });
+    if (receipt !== null) {
+      setForm(null);
+      onDone();
+    }
+  }
+
+  if (actions.length === 0) return <span className="t-micro text-orv-ink-2">No action for you</span>;
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        {actions.map((action) =>
+          action === "handoff" ? (
+            <OrvButton key={action} size="sm" variant="secondary" asChild>
+              <Link href={`/orders/${order.id}/handoff?m=${id}`}>Hand off</Link>
+            </OrvButton>
+          ) : action === "resolve" ? (
+            <OrvButton key={action} size="sm" variant="secondary" asChild>
+              <Link href={`/orders/${order.id}/dispute/${id}`}>Open dispute</Link>
+            </OrvButton>
+          ) : action === "submit" || action === "dispute" ? (
+            <OrvButton key={action} size="sm" variant={action === "submit" ? "primary" : "secondary"} onClick={() => setForm(form === action ? null : action)}>
+              {action === "submit" ? "Submit work" : "Dispute"}
+            </OrvButton>
+          ) : (
+            <OrvButton key={action} size="sm" pending={write.busy} onClick={() => void simple(action)}>
+              {LABEL[action]}
+            </OrvButton>
+          ),
+        )}
+      </div>
+      {form === "submit" ? <EvidenceForm orderId={order.id} milestoneId={id} contract={contract} pending={write.busy} onCommit={(hash) => void commit("submit", hash)} /> : null}
+      {form === "dispute" ? <ReasonForm pending={write.busy} onCommit={(hash) => void commit("dispute", hash)} /> : null}
+      <TxStatus phase={write.phase} />
+    </div>
+  );
+}
