@@ -12,6 +12,8 @@ import { itemsHash, type MigrationItem } from "../src/typed-data";
 import { actors, chain, chainNow, confirm, createdOrderId, escrow, publicClient, read, walletOf } from "./chain";
 
 const call = { address: escrow ?? zeroAddress, abi: escrowAbi } as const;
+const asCustomer = { ...call, gas: 800_000n } as const;
+const asProvider = { ...call, gas: 250_000n } as const;
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const requested = process.env.SECONDLINE_SMOKE_RECORD;
 const record = requested === undefined ? undefined : isAbsolute(requested) ? requested : resolve(repoRoot, requested);
@@ -41,12 +43,12 @@ describe.skipIf(escrow === undefined || record === undefined)("public-chain hand
         { amount: parseEther("0.006"), dueAt: now + 10_800n, scopeHash: commitment({ milestone: 2, smoke: Number(now) }) },
       ],
     };
-    const createHash = await walletOf("customer").writeContract({ ...call, functionName: "createOrder", args: [input], value: parseEther("0.01") });
+    const createHash = await walletOf("customer").writeContract({ ...asCustomer, functionName: "createOrder", args: [input], value: parseEther("0.01") });
     const id = await createdOrderId(createHash);
     steps.push({ step: "create and fund", tx: createHash });
-    await step("provider A accepts", await walletOf("providerA").writeContract({ ...call, functionName: "acceptOrder", args: [id] }));
-    await step("A submits M1", await walletOf("providerA").writeContract({ ...call, functionName: "submitMilestone", args: [id, 0, commitment({ evidence: 1 })] }));
-    await step("customer approves M1", await walletOf("customer").writeContract({ ...call, functionName: "approveMilestone", args: [id, 0] }));
+    await step("provider A accepts", await walletOf("providerA").writeContract({ ...asProvider, functionName: "acceptOrder", args: [id] }));
+    await step("A submits M1", await walletOf("providerA").writeContract({ ...asProvider, functionName: "submitMilestone", args: [id, 0, commitment({ evidence: 1 })] }));
+    await step("customer approves M1", await walletOf("customer").writeContract({ ...asCustomer, functionName: "approveMilestone", args: [id, 0] }));
     const order = await read.order(id);
     const m2 = await read.milestone(id, 1);
     const items: MigrationItem[] = [{ id: 1, oldAmount: m2.amount, oldDueAt: m2.dueAt, newAmount: parseEther("0.005"), newDueAt: now + 86_400n }];
@@ -57,11 +59,11 @@ describe.skipIf(escrow === undefined || record === undefined)("public-chain hand
     const typed = migrationTypedData(chain.id, call.address, migration);
     const replacementSig = await actors.providerB.signTypedData(typed);
     const outgoingSig = await actors.providerA.signTypedData(typed);
-    await step("customer executes handoff", await walletOf("customer").writeContract({ ...call, functionName: "migrate", args: [migration, items, replacementSig, outgoingSig] }));
+    await step("customer executes handoff", await walletOf("customer").writeContract({ ...asCustomer, functionName: "migrate", args: [migration, items, replacementSig, outgoingSig] }));
     expect((await read.milestone(id, 1)).assignee).toBe(actors.providerB.address);
-    await step("B submits M2", await walletOf("providerB").writeContract({ ...call, functionName: "submitMilestone", args: [id, 1, commitment({ evidence: 2 })] }));
-    await step("customer approves M2", await walletOf("customer").writeContract({ ...call, functionName: "approveMilestone", args: [id, 1] }));
-    await step("B withdraws", await walletOf("providerB").writeContract({ ...call, functionName: "withdraw", args: [zeroAddress] }));
+    await step("B submits M2", await walletOf("providerB").writeContract({ ...asProvider, functionName: "submitMilestone", args: [id, 1, commitment({ evidence: 2 })] }));
+    await step("customer approves M2", await walletOf("customer").writeContract({ ...asCustomer, functionName: "approveMilestone", args: [id, 1] }));
+    await step("B withdraws", await walletOf("providerB").writeContract({ ...asProvider, functionName: "withdraw", args: [zeroAddress] }));
     const final = await read.order(id);
     expect(final.remaining).toBe(0n);
     expect(final.providerAllocated).toBe(parseEther("0.009"));
