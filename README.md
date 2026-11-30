@@ -87,10 +87,26 @@ Actions shown depend on the connected address and current chain state; the contr
 - Explorers at `mainnet.qie.digital` and `testnet.qie.digital` run Blockscout; `scripts/verify-source.sh` submits source there.
 - Wallets: QIE Wallet through EIP-6963 discovery (`rdns` `me.qiewallet`), a `window.qie` fallback, and any other injected EIP-1193 wallet. The app switches or refuses the wrong chain before any write.
 - Native QIE only. **QUSDC is not enabled** and **QIE ID name resolution is not integrated.**
+- Gas, measured on mainnet: one `eth_estimateGas` answer came from a state older than the deployment and returned 21,204, intrinsic gas only, so that transaction ran out of gas. The same estimate against the latest block returns 63,118. Every smoke transaction was charged exactly half of its gas limit, so limits should be close to the real need. The smoke script sets explicit limits.
 
 ## Deployment
 
-Not yet deployed to QIE Mainnet or Testnet. Addresses, tx hashes and source verification will be listed from `deployments/<chainId>.json` once recorded.
+**QIE Mainnet (chain 1990)**, deployed 2026-11-30 and recorded from on-chain reads in [`deployments/1990.json`](deployments/1990.json):
+
+| | |
+|---|---|
+| Escrow | [`0x087780141702e87917bC1606dbEa341654a7D527`](https://mainnet.qie.digital/address/0x087780141702e87917bC1606dbEa341654a7D527) |
+| Deploy transaction | [`0x390d62d2…d836b9cb`](https://mainnet.qie.digital/tx/0x390d62d2c1f9e846764f6325f586ec1dafbb126280bd023dce94ebbed836b9cb), block 12287292, 3,446,426 gas |
+| Source | Verified on the QIE Blockscout explorer. It reports a partial match because the build omits the metadata hash (`bytecode_hash = "none"`, `cbor_metadata = false`); the bytecode and constructor arguments match. |
+| Per-order cap | 100 QIE, native QIE only (QUSDC cap 0) |
+| Review / grace | 48 hours / 24 hours |
+| Source commit | `be84f6d` |
+
+Read back on chain after the deploy: `reviewPeriod` 172800, `gracePeriod` 86400, `capOf(0x0)` 100 QIE, `maxMilestones` 16, and `domainSeparator` equal to an independently computed EIP-712 domain for `SECONDLINE` / `2` / 1990 / this address.
+
+**Mainnet smoke test**, recorded in [`deployments/1990-smoke.json`](deployments/1990-smoke.json): internal test wallets ran the delegation path on order 2 in 8 transactions (blocks 12287589 to 12287600). Steps: create and fund 0.01 QIE, accept, submit and approve the first milestone, hand the second milestone to a replacement with both signatures at a lower budget, replacement submits, approve, withdraw. The order closed with 0.009 QIE allocated to providers and 0.001 QIE refunded to the customer. Order 1 is an earlier attempt that stopped when its accept transaction ran out of gas (see QIE integration); its 0.01 QIE stays escrowed until the test customer cancels it. Both orders are demonstrations between internal wallets, not usage.
+
+**QIE Testnet:** not deployed.
 
 The mainnet deploy script refuses review and grace periods other than 48 hours and 24 hours, and requires an explicit per-order cap.
 
@@ -104,12 +120,13 @@ Measured on 2026-11-30 on a local machine:
 | Protocol package | `pnpm --filter @secondline/protocol test` | 16 passed |
 | Web action rules and formatting | `cd apps/web && npx vitest run` | 5 passed |
 | End-to-end on a local Anvil chain | `pnpm --filter @secondline/protocol e2e` (see REPRODUCE.md) | 4 passed |
+| Public-chain smoke on QIE Mainnet | `SECONDLINE_E2E_CHAIN=1990 … pnpm smoke` (see REPRODUCE.md) | 1 passed, 8 transactions, all successful |
 
-The end-to-end suite deploys nothing itself; it drives an already deployed escrow through delegation with both signatures, a refused delegation without consent, overdue recovery after a deterministic local time warp, and withdrawal. No test or demo uses a time override on a public chain.
+The end-to-end suite deploys nothing itself; it drives an already deployed escrow through delegation with both signatures, a refused delegation without consent, overdue recovery after a deterministic local time warp, and withdrawal. No test or demo uses a time override on a public chain; the mainnet smoke run uses real block time only.
 
 ## Pilot status
 
-No pilot orders yet. Any future usage figures will list transaction links and exclude internal test wallets. There is no protocol fee in this version.
+No pilot orders yet. Mainnet orders 1 and 2 are internal smoke-test orders and do not count as usage. Any future usage figures will list transaction links and exclude internal test wallets. There is no protocol fee in this version.
 
 ## License
 
