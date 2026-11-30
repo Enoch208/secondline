@@ -4,6 +4,8 @@
 
 Milestone escrow on QIE where unfinished work can move to a new provider without opening a new order, reversing accepted payments or paying any milestone twice.
 
+**Live on QIE Mainnet:** app at [secondline-two.vercel.app](https://secondline-two.vercel.app), escrow [`0x0877…D527`](https://mainnet.qie.digital/address/0x087780141702e87917bC1606dbEa341654a7D527) (source verified), a completed handoff order at [/orders/2](https://secondline-two.vercel.app/orders/2), deployment evidence at [/proof](https://secondline-two.vercel.app/proof).
+
 > **Pilot software. Not audited.** Deposits are capped per order by an immutable contract setting. There is no protocol fee, no owner, no admin key and no upgrade path.
 
 ## The problem
