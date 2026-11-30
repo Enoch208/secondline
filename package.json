@@ -1,0 +1,29 @@
+{
+  "name": "secondline",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24.14 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @secondline/web dev",
+    "build": "pnpm --filter @secondline/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "gate": "pnpm typecheck && pnpm test && pnpm build",
+    "abi": "cd contracts && forge build && cd .. && node scripts/abi.mjs",
+    "test:contracts": "cd contracts && forge test",
+    "deploy:testnet": "scripts/deploy.sh testnet",
+    "deploy:mainnet": "scripts/deploy.sh mainnet",
+    "verify:source": "scripts/verify-source.sh",
+    "e2e:local": "pnpm --filter @secondline/protocol e2e",
+    "smoke": "pnpm --filter @secondline/protocol e2e"
+  },
+  "devDependencies": {
+    "eslint": "10.15.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.1"
+  }
+}
