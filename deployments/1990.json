@@ -1,0 +1,21 @@
+{
+  "chainId": 1990,
+  "escrow": "0x087780141702e87917bC1606dbEa341654a7D527",
+  "deployTx": "0x390d62d2c1f9e846764f6325f586ec1dafbb126280bd023dce94ebbed836b9cb",
+  "deployBlock": 12287292,
+  "deployer": "0xdaf61ac082f7fd26fccd0f949ce386a0b11ce763",
+  "runtimeCodeKeccak": "0x44668fdb495fd309eb3843cdf191593b323799b24f2a351cff4e1f623026b8cb",
+  "commit": "be84f6d3dc3e52dfcc5c133a3f169a161996635d",
+  "compiler": "solc 0.8.28",
+  "evmVersion": "paris",
+  "optimizerRuns": 200,
+  "nativeAsset": "0x0000000000000000000000000000000000000000",
+  "nativeCap": "100000000000000000000",
+  "token": null,
+  "reviewPeriodSeconds": "172800",
+  "gracePeriodSeconds": "86400",
+  "maxMilestones": "16",
+  "explorer": "https://mainnet.qie.digital/address/0x087780141702e87917bC1606dbEa341654a7D527",
+  "sourceVerified": true,
+  "recordedAt": "2026-11-30T18:17:12Z"
+}

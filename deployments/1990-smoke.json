@@ -1,0 +1,40 @@
+{
+  "chainId": 1990,
+  "escrow": "0x087780141702e87917bC1606dbEa341654a7D527",
+  "orderId": "2",
+  "recordedAt": "2026-11-30T18:32:27.353Z",
+  "steps": [
+    {
+      "step": "create and fund",
+      "tx": "0xcfce03dd92a9a0c08f224142ef94e345582c7d63e59c92282911f66cea69db07"
+    },
+    {
+      "step": "provider A accepts",
+      "tx": "0x65a7ff1b88585ae8565b57ba2e6826d9be843f0052bb603b78c1d011adaa3924"
+    },
+    {
+      "step": "A submits M1",
+      "tx": "0x59fb07d606ffe33863f811b56f93ccd9349a5c73b74c7ec9f117ff00ce3f1854"
+    },
+    {
+      "step": "customer approves M1",
+      "tx": "0xa3381ebe6e97ee62e95e70c1c2accfb13ae65fec68846df66ff6b0592d63c2ab"
+    },
+    {
+      "step": "customer executes handoff",
+      "tx": "0x138145c98bf9b1b9e93506f646bc0bc21f13b52e1ce788cfc8a815e4e7953e14"
+    },
+    {
+      "step": "B submits M2",
+      "tx": "0x5c384f15fc70d5397893b28fb654d732c0b25ed9e8b7f5299cfc793c308b3827"
+    },
+    {
+      "step": "customer approves M2",
+      "tx": "0x43e468a08502d73777a74326a447455cc23436fc537f1bc2564ce3f7d82bc12f"
+    },
+    {
+      "step": "B withdraws",
+      "tx": "0x60724a9db2518c02e94cffe1df91df591a199118a88b18bfa0991d4751fe2f38"
+    }
+  ]
+}
