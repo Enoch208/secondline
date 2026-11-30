@@ -9,6 +9,7 @@ opening a new order, reversing accepted payments or paying any milestone twice. 
 one order, providers are paid per milestone, and when a provider steps away the open part of the
 job changes hands under signatures the contract checks.
 
+- **Demo video (2:10):** https://youtu.be/m8c1zGlw1D0
 - **Live app (QIE Mainnet):** https://secondline-two.vercel.app
 - **Judge path:** [`/orders/2`](https://secondline-two.vercel.app/orders/2), a completed handoff on
   mainnet read straight from the contract, then [`/proof`](https://secondline-two.vercel.app/proof)
