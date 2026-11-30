@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+interface ISecondlineErrors {
+    error InvalidConfiguration();
+    error UnsupportedAsset(address asset);
+    error InvalidMilestoneCount(uint256 count);
+    error InvalidParticipants();
+    error MissingTermsHash();
+    error InvalidAcceptanceDeadline(uint64 acceptBy);
+    error ZeroMilestoneAmount(uint16 id);
+    error DueDateNotAfterAcceptance(uint16 id, uint64 dueAt);
+    error CapExceeded(uint256 total, uint256 cap);
+    error IncorrectNativeValue(uint256 expected, uint256 received);
+    error FundingDeltaMismatch(uint256 expected, uint256 received);
+    error UnknownOrder(uint256 orderId);
+    error UnknownMilestone(uint256 orderId, uint16 id);
+    error NotCustomer(address caller);
+    error NotOriginalProvider(address caller);
+    error NotAssignee(address caller);
+    error NotResolver(address caller);
+    error OrderNotPendingAcceptance(uint256 orderId);
+    error OrderNotActive(uint256 orderId);
+    error AcceptanceExpired(uint64 acceptBy);
+    error MilestoneNotOpen(uint16 id);
+    error MilestoneNotSubmitted(uint16 id);
+    error MilestoneNotDisputed(uint16 id);
+    error MissingEvidence();
+    error SubmissionWindowClosed(uint16 id, uint256 cutoff);
+    error DisputeWindowClosed(uint16 id, uint256 cutoff);
+    error ReviewWindowOpen(uint16 id, uint256 cutoff);
+    error ProviderAmountExceedsMilestone(uint256 providerAmount, uint256 amount);
+    error StaleRevision(uint64 supplied, uint64 current);
+    error SignatureExpired(uint64 expiry);
+    error AssetMismatch(address supplied, address expected);
+    error TermsMismatch();
+    error MissingHandoffHash();
+    error InvalidReplacement(address replacement);
+    error InvalidItemCount(uint256 count);
+    error ItemsHashMismatch(bytes32 supplied, bytes32 computed);
+    error ItemsNotStrictlyIncreasing(uint16 id);
+    error AssigneeMismatch(uint16 id);
+    error MilestoneSnapshotMismatch(uint16 id);
+    error InvalidNewAmount(uint16 id);
+    error NewDueDateNotInFuture(uint16 id);
+    error InvalidReplacementSignature();
+    error InvalidOutgoingSignature();
+    error InvalidRefundConsent();
+    error InvalidProviderSignature();
+    error NothingToWithdraw();
+    error NativeTransferFailed();
+}
