@@ -1,0 +1,559 @@
+@import "@fontsource/open-sauce-one/400.css";
+@import "@fontsource/open-sauce-one/500.css";
+@import "@fontsource-variable/geist-mono";
+@import "lenis/dist/lenis.css";
+
+@import "tailwindcss";
+@source "../components";
+@source "../content";
+@source "../app";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+:root {
+  --background: 220 15.8% 96.3%;
+  --foreground: 0 0% 9.4%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 9.4%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 9.4%;
+  --primary: 175 84.8% 25.9%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 94.5%;
+  --secondary-foreground: 0 0% 9.4%;
+  --muted: 0 0% 94.5%;
+  --muted-foreground: 222 4.5% 43.9%;
+  --accent: 0 0% 94.5%;
+  --accent-foreground: 0 0% 9.4%;
+  --destructive: 0 73.7% 41.8%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 0 0% 91%;
+  --input: 0 0% 91%;
+  --ring: 175 84.8% 25.9%;
+  --radius: 0.75rem;
+  --sidebar-background: 220 15.8% 96.3%;
+  --sidebar-foreground: 222 4.5% 43.9%;
+  --sidebar-primary: 0 0% 9.4%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 0 0% 100%;
+  --sidebar-accent-foreground: 0 0% 9.4%;
+  --sidebar-border: 0 0% 91%;
+  --sidebar-ring: 175 84.8% 25.9%;
+  --chat-sidebar-width: 17.5rem;
+  --chat-sidebar-content-inset: 0.5rem;
+  --chat-sidebar-row-padding: 0.75rem;
+  --chat-sidebar-title-fade: 1.25rem;
+  /* Orvane (DESIGN_SYSTEM §2) */
+  --orv-inverse: #101A25;
+  --orv-inverse-raised: #1B2633;
+  --orv-accent-brand: #0C8C80;
+  --orv-accent-sheen: #5FD4C6;
+  --orv-success: #15803D;
+  --orv-success-bg: rgb(21 128 61 / 0.1);
+  --orv-warning: #B45309;
+  --orv-warning-ink: #92400E;
+  --orv-warning-bg: #FFF7E6;
+  --orv-danger: #B91C1C;
+  --orv-danger-bg: rgb(185 28 28 / 0.08);
+  --orv-info-bg: rgb(10 122 112 / 0.1);
+  /* Chip inks: AA on their tint composited over surface and page (tokens.ts CHIPS). */
+  --orv-success-ink: #166534;
+  --orv-info-ink: #086A61;
+  --orv-neutral-ink: #5E6168;
+  --orv-live: #34C759;
+  --orv-glass: rgb(255 255 255 / 0.7);
+  --orv-surface-2: #F1F1F1;
+  --orv-ink-2: rgb(24 24 24 / 0.6);
+  --orv-ink-3: rgb(24 24 24 / 0.2);
+  --orv-ink-4: rgb(24 24 24 / 0.06);
+  /* Chart series (dataviz skill: validated all-pairs, light surface #FFF); label inks >= 4.5:1. */
+  --orv-series-1: #256abf;
+  --orv-series-2: #eb6834;
+  --orv-series-3: #1baf7a;
+  --orv-series-1-ink: #ffffff;
+  --orv-series-2-ink: #0b0b0d;
+  --orv-series-3-ink: #0b0b0d;
+  --orv-ease: cubic-bezier(0.4, 0, 0, 1);
+  /* Canto button: light sheen band (≈ Canto's own 2.4:1 band contrast) and its 1s bouncy glide. */
+  --orv-btn-sheen: #3FB8AA;
+  --orv-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --orv-ease-swap: cubic-bezier(0.44, 0, 0.56, 1);
+}
+
+.chat-layout-shell {
+  --agent-layout-left-drawer-expanded-width: var(--chat-sidebar-width);
+  --agent-layout-left-drawer-collapsed-width: 3rem;
+  --agent-native-lower-surface: var(--agent-kit-nav-surface);
+}
+
+/* Phones get one app bar: the layout bar carries the thread title and
+   toolbar, so the AgentKit header would stack a second 48px bar. */
+@media (max-width: 47.99rem) {
+  [data-chat-header-in-app-bar="true"] .agentkit-chat-header {
+    display: none;
+  }
+}
+
+.agentkit-chat-empty-copy {
+  text-align: center;
+}
+
+.agentkit-chat-empty-copy h1 {
+  margin: 0;
+  color: hsl(var(--foreground));
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.agent-kit-chat-footer-stack {
+  /* Matches the transcript text lane (the lane minus its 1rem padding). */
+  inline-size: min(
+    100%,
+    calc(var(--agent-kit-conversation-max-width, 47rem) - 2rem)
+  );
+  margin-inline: auto;
+  pointer-events: auto;
+}
+
+.agent-kit-chat-footer-stack > .agentkit-composer-stack {
+  inline-size: 100%;
+}
+
+.agent-kit-chat-guided-question {
+  max-block-size: min(32rem, 58dvh);
+  overflow: auto;
+  margin-block-end: 0.5rem;
+  border: 1px solid var(--agentkit-border);
+  border-radius: var(--agentkit-radius);
+  background: var(--agentkit-surface);
+  box-shadow: var(--agentkit-elevation);
+}
+
+.chat-sidebar-history .an-chat-history__list {
+  padding-top: 0;
+}
+
+.chat-sidebar-history .an-chat-history__section-label {
+  padding: 8px
+    calc(var(--chat-sidebar-content-inset) + var(--chat-sidebar-row-padding))
+    5px;
+  color: hsl(var(--sidebar-foreground));
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.chat-sidebar-history.an-chat-history--rail .an-chat-history-row {
+  margin-inline: var(--chat-sidebar-content-inset);
+  border-radius: calc(var(--radius) + 2px);
+}
+
+.chat-sidebar-history.an-chat-history--rail .an-chat-history__skeleton-row {
+  min-height: 32px;
+  margin-inline: var(--chat-sidebar-content-inset);
+  padding-inline: var(--chat-sidebar-row-padding);
+}
+
+.chat-sidebar-history.an-chat-history--rail .an-chat-history-row__button {
+  min-height: 32px;
+  padding-block: 6px;
+  padding-inline: var(--chat-sidebar-row-padding);
+  color: hsl(var(--sidebar-foreground));
+}
+
+/* The ⋯ trigger sits 3px in from the row edge and is 24px wide, so it
+   reaches 15px into the title line past the row padding. */
+.chat-sidebar-history.an-chat-history--rail {
+  --an-chat-history-menu-clearance: calc(
+    1.6875rem - var(--chat-sidebar-row-padding)
+  );
+}
+
+/* Pinned rows hide their trigger until hover here, so they fade only then. */
+.chat-sidebar-history.an-chat-history--rail
+  .an-chat-history-row--pinned:not(
+    :hover,
+    :focus-within,
+    .an-chat-history-row--menu-open
+  )
+  .an-chat-history-row__topline {
+  mask-image: none;
+}
+
+.chat-sidebar-history .an-chat-history-row__title {
+  flex: 1 1 auto;
+  color: hsl(var(--sidebar-accent-foreground));
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: clip;
+}
+
+.chat-sidebar-thread-title-shell {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-sidebar-thread-title {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.chat-sidebar-thread-running {
+  color: hsl(var(--sidebar-foreground) / 0.72);
+}
+
+.chat-sidebar-thread-title[data-overflow="true"] {
+  mask-image: linear-gradient(
+    to right,
+    hsl(var(--foreground)) 0,
+    hsl(var(--foreground)) calc(100% - var(--chat-sidebar-title-fade)),
+    hsl(var(--foreground) / 0) 100%
+  );
+}
+
+.chat-sidebar-thread-title__content {
+  display: block;
+  width: max-content;
+  transform: translateX(0);
+}
+
+.an-chat-history-row:hover
+  .chat-sidebar-thread-title[data-overflow="true"]
+  .chat-sidebar-thread-title__content {
+  animation: chat-sidebar-title-reveal
+    var(--chat-sidebar-title-duration, 1800ms) ease-in-out 350ms;
+}
+
+.chat-sidebar-history.an-chat-history--rail
+  .an-chat-history-row__menu-trigger--pinned {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.chat-sidebar-history.an-chat-history--rail
+  .an-chat-history-row:hover
+  .an-chat-history-row__menu-trigger--pinned,
+.chat-sidebar-history.an-chat-history--rail
+  .an-chat-history-row:focus-within
+  .an-chat-history-row__menu-trigger--pinned,
+.chat-sidebar-history.an-chat-history--rail
+  .an-chat-history-row__menu-trigger--pinned[aria-expanded="true"] {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+@keyframes chat-sidebar-title-reveal {
+  to {
+    transform: translateX(calc(-1 * var(--chat-sidebar-title-shift, 0px)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .an-chat-history-row:hover .chat-sidebar-thread-title__content {
+    animation: none;
+  }
+}
+
+.chat-sidebar-history.an-chat-history--rail
+  .an-chat-history-row--active
+  .an-chat-history-row__button {
+  background: hsl(var(--sidebar-accent));
+  color: hsl(var(--sidebar-accent-foreground));
+}
+
+.dark {
+  --background: 225 9.1% 8.6%;
+  --foreground: 220 15.8% 96.3%;
+  --card: 228 7.5% 13.1%;
+  --card-foreground: 220 15.8% 96.3%;
+  --popover: 228 7.5% 13.1%;
+  --popover-foreground: 220 15.8% 96.3%;
+  --primary: 174 62% 47.5%;
+  --primary-foreground: 240 8.3% 4.7%;
+  --secondary: 230 7.1% 16.5%;
+  --secondary-foreground: 220 15.8% 96.3%;
+  --muted: 230 7.1% 16.5%;
+  --muted-foreground: 224 5.5% 61%;
+  --accent: 230 7.1% 16.5%;
+  --accent-foreground: 220 15.8% 96.3%;
+  --destructive: 0 90.6% 70.8%;
+  --destructive-foreground: 240 8.3% 4.7%;
+  --border: 230 6.1% 19.2%;
+  --input: 230 6.1% 19.2%;
+  --ring: 174 62% 47.5%;
+  --radius: 0.75rem;
+  --sidebar-background: 225 9.1% 8.6%;
+  --sidebar-foreground: 224 5.5% 61%;
+  --sidebar-primary: 220 15.8% 96.3%;
+  --sidebar-primary-foreground: 240 8.3% 4.7%;
+  --sidebar-accent: 228 7.5% 13.1%;
+  --sidebar-accent-foreground: 220 15.8% 96.3%;
+  --sidebar-border: 230 6.1% 19.2%;
+  --sidebar-ring: 174 62% 47.5%;
+  --orv-inverse: #0B0B0D;
+  --orv-inverse-raised: #38393F;
+  --orv-success: #4ADE80;
+  --orv-success-bg: rgb(74 222 128 / 0.12);
+  --orv-warning: #FBBF24;
+  --orv-warning-ink: #FBBF24;
+  --orv-warning-bg: rgb(251 191 36 / 0.14);
+  --orv-danger: #F87171;
+  --orv-danger-bg: rgb(248 113 113 / 0.12);
+  --orv-info-bg: rgb(46 196 182 / 0.14);
+  --orv-success-ink: #4ADE80;
+  --orv-info-ink: #2EC4B6;
+  --orv-neutral-ink: #A8ABB2;
+  --orv-glass: rgb(31 32 36 / 0.8);
+  --orv-btn-sheen: #8EE6DC;
+  --orv-surface-2: #27282D;
+  --orv-ink-2: rgb(244 245 247 / 0.62);
+  --orv-ink-3: rgb(244 245 247 / 0.22);
+  --orv-ink-4: rgb(244 245 247 / 0.08);
+  /* Same hues stepped for the dark surface #1F2024 (validated all-pairs). */
+  --orv-series-1: #3987e5;
+  --orv-series-2: #d95926;
+  --orv-series-3: #199e70;
+  --orv-series-1-ink: #0b0b0d;
+  --orv-series-2-ink: #0b0b0d;
+  --orv-series-3-ink: #0b0b0d;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.22);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.34);
+}
+
+/* ───────────────────────── Orvane design system (docs/design/DESIGN_SYSTEM.md) ───────────────────────── */
+
+@theme {
+  --font-sans: "Open Sauce One", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
+}
+
+@theme inline {
+  --color-orv-inverse: var(--orv-inverse);
+  --color-orv-inverse-raised: var(--orv-inverse-raised);
+  --color-orv-brand: var(--orv-accent-brand);
+  --color-orv-sheen: var(--orv-accent-sheen);
+  --color-orv-success: var(--orv-success);
+  --color-orv-success-bg: var(--orv-success-bg);
+  --color-orv-warning: var(--orv-warning);
+  --color-orv-warning-ink: var(--orv-warning-ink);
+  --color-orv-warning-bg: var(--orv-warning-bg);
+  --color-orv-danger: var(--orv-danger);
+  --color-orv-danger-bg: var(--orv-danger-bg);
+  --color-orv-info-bg: var(--orv-info-bg);
+  --color-orv-success-ink: var(--orv-success-ink);
+  --color-orv-info-ink: var(--orv-info-ink);
+  --color-orv-neutral-ink: var(--orv-neutral-ink);
+  --color-orv-live: var(--orv-live);
+  --color-orv-surface-2: var(--orv-surface-2);
+  --color-orv-ink-2: var(--orv-ink-2);
+  --color-orv-ink-3: var(--orv-ink-3);
+  --color-orv-ink-4: var(--orv-ink-4);
+  --ease-orv: var(--orv-ease);
+  --ease-orv-swap: var(--orv-ease-swap);
+}
+
+.tnum {
+  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Type scale in @layer components: Tailwind utilities (text-[11px], font-medium…) override it. */
+@layer components {
+  /* Type scale (§3.1) — desktop values; tablet/mobile overrides below. */
+  .t-display-xl { font-size: 64px; line-height: 1; letter-spacing: -0.06em; font-weight: 500; }
+  .t-display-l { font-size: 48px; line-height: 1.2; letter-spacing: -0.04em; font-weight: 500; }
+  .t-display-m { font-size: 40px; line-height: 1.12; letter-spacing: -0.04em; font-weight: 500; }
+  .t-title-l { font-size: 32px; line-height: 1.1; letter-spacing: -0.04em; font-weight: 500; }
+  .t-wordmark { font-size: 24px; line-height: 1; letter-spacing: -0.06em; font-weight: 500; }
+  .t-title-m { font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 500; }
+  .t-stat-s { font-size: 20px; line-height: 1.12; letter-spacing: -0.04em; font-weight: 500; }
+  .t-quote { font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 400; }
+  .t-body-l { font-size: 16px; line-height: 1.5; letter-spacing: -0.02em; font-weight: 400; }
+  .t-body-m { font-size: 16px; line-height: 1.3; letter-spacing: -0.02em; font-weight: 400; }
+  .t-body-s { font-size: 14px; line-height: 1.5; letter-spacing: -0.02em; font-weight: 400; }
+  .t-label { font-size: 14px; line-height: 1.3; letter-spacing: -0.02em; font-weight: 500; }
+  .t-button { font-size: 14px; line-height: 1; letter-spacing: -0.02em; font-weight: 500; }
+  .t-caption { font-size: 14px; line-height: 1.3; letter-spacing: -0.02em; font-weight: 400; }
+  .t-micro { font-size: 12px; line-height: 1.3; letter-spacing: -0.02em; font-weight: 400; }
+  .t-mono-eyebrow { font-family: var(--font-mono); font-size: 12px; line-height: 1; letter-spacing: 0.01em; font-weight: 400; text-transform: uppercase; }
+
+  @media (max-width: 1199.98px) {
+    .t-display-xl { font-size: 56px; }
+    .t-display-l { font-size: 40px; }
+    .t-display-m { font-size: 32px; }
+    .t-title-l { font-size: 24px; }
+    .t-wordmark { font-size: 20px; }
+    .t-title-m { font-size: 16px; }
+    .t-stat-s { font-size: 16px; }
+    .t-quote { font-size: 18px; }
+    .t-body-l { font-size: 14px; }
+    .t-body-m { font-size: 14px; }
+    .t-body-s { font-size: 12px; }
+    .t-label { font-size: 12px; }
+    .t-button { font-size: 12px; }
+    .t-caption { font-size: 12px; }
+    .t-mono-eyebrow { font-size: 11px; }
+  }
+
+  @media (max-width: 809.98px) {
+    .t-display-xl { font-size: 36px; }
+    .t-display-l { font-size: 32px; }
+    .t-display-m { font-size: 24px; }
+    .t-title-l { font-size: 24px; }
+    .t-wordmark { font-size: 20px; }
+    .t-title-m { font-size: 18px; }
+    .t-stat-s { font-size: 18px; }
+    .t-quote { font-size: 18px; }
+    .t-body-l { font-size: 15px; }
+    .t-body-m { font-size: 15px; }
+    .t-body-s { font-size: 13px; }
+    .t-label { font-size: 13px; }
+    .t-button { font-size: 14px; line-height: 20px; }
+    .t-caption { font-size: 13px; }
+    .t-mono-eyebrow { font-size: 11px; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+@keyframes orv-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.orv-ticker { animation: orv-ticker 30s linear infinite; will-change: transform; }
+
+@keyframes orv-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.orv-swap { animation: orv-fade-in 250ms cubic-bezier(0.44, 0, 0.56, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  /* Reveals keep one markup for SSR and client; the preference is enforced here, before and after hydration. */
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
+  .orv-ticker, .orv-swap { animation: none; }
+  .orv-ticker { margin-inline: auto; }
+  .orv-ticker-dup { display: none; }
+}
+
+/* ───────────── Canto craft details ───────────── */
+
+/* Cursor (Canto): pointer on what you can act on; default on what's already chosen. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+  [role="tab"][aria-selected="true"],
+  button[aria-pressed="true"] {
+    cursor: default;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+/*
+ * Squircle surfaces (Canto: corner-shape superellipse(1.6) on cards, panels, tabs, plans).
+ * Where corner-shape is unsupported the radius shrinks to 71% so the round fallback reads the same.
+ */
+@layer utilities {
+  .orv-sq {
+    border-radius: calc(var(--orv-sq-r, 24px) * var(--orv-sq-k, 0.71));
+  }
+  .orv-sq-12 { --orv-sq-r: 12px; }
+  .orv-sq-18 { --orv-sq-r: 18px; }
+  .orv-sq-22 { --orv-sq-r: 22px; }
+  .orv-sq-38 { --orv-sq-r: 38px; }
+  /* Hero backdrop: 24 on top, 48 at the bottom (28 on phones), like Canto's. */
+  .orv-hero-backdrop {
+    border-radius: calc(24px * var(--orv-sq-k, 0.71)) calc(24px * var(--orv-sq-k, 0.71))
+      calc(48px * var(--orv-sq-k, 0.71)) calc(48px * var(--orv-sq-k, 0.71));
+  }
+  @media (max-width: 809.98px) {
+    .orv-hero-backdrop {
+      border-bottom-left-radius: calc(28px * var(--orv-sq-k, 0.71));
+      border-bottom-right-radius: calc(28px * var(--orv-sq-k, 0.71));
+    }
+  }
+}
+@supports (corner-shape: superellipse(2)) {
+  :root { --orv-sq-k: 1; }
+  .orv-sq,
+  .orv-hero-backdrop {
+    corner-shape: superellipse(1.6);
+  }
+}
+
+/* Anchor targets clear the sticky nav (native scrolling fallback; Lenis uses the same offset). */
+html { scroll-padding-top: 96px; }
