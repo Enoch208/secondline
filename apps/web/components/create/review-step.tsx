@@ -11,6 +11,7 @@ import { TABLE, TBODY, THEAD_ROW } from "@/components/pages/PageHeader";
 import { Tile } from "@/components/pages/Tile";
 import { timeText } from "@/components/orders/status";
 import { TxStatus } from "@/components/ui/tx-status";
+import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
 import { durationText } from "@/lib/duration";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
@@ -35,7 +36,8 @@ export function ReviewStep({ checked, symbol, decimals, reviewSeconds, graceSeco
     if (ready === null) return;
     const receipt = await write.run(async ({ config, call, account }) => {
       const { request } = await simulateContract(config, { ...call, account, functionName: "createOrder", args: [ready.args], value: checked.total });
-      return () => writeContract(config, request);
+      const gas = await checkedGas(config, request);
+      return () => writeContract(config, { ...request, gas });
     });
     const created = receipt === null ? undefined : parseEventLogs({ abi: escrowAbi, logs: receipt.logs, eventName: "OrderCreated" })[0];
     if (created !== undefined) setOrderId(created.args.orderId);

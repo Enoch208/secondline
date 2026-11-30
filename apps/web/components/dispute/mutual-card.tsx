@@ -12,6 +12,7 @@ import { amountText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
 import { Field, TextArea, TextInput } from "@/components/ui/field";
 import { TxStatus } from "@/components/ui/tx-status";
+import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
 import { assetInfo } from "@/lib/escrow";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
@@ -61,7 +62,8 @@ function CustomerExecute({ order, milestone, onDone }: { readonly order: OrderVi
     if (signed === null) return;
     const receipt = await write.run(async ({ config, call, account }) => {
       const { request } = await simulateContract(config, { ...call, account, functionName: "resolveMutually", args: [signed.settlement, signed.providerSig] });
-      return () => writeContract(config, request);
+      const gas = await checkedGas(config, request);
+      return () => writeContract(config, { ...request, gas });
     });
     if (receipt !== null) onDone();
   }

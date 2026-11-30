@@ -8,6 +8,7 @@ import { simulateContract, writeContract } from "wagmi/actions";
 import { amountText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
 import { TxStatus } from "@/components/ui/tx-status";
+import { checkedGas } from "@/lib/checked-gas";
 import { escrow } from "@/lib/escrow";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
@@ -39,7 +40,8 @@ export function WithdrawCard({ asset, version }: { readonly asset: Address; read
             void write
               .run(async ({ config, call, account }) => {
                 const { request } = await simulateContract(config, { ...call, account, functionName: "withdraw", args: [asset] });
-                return () => writeContract(config, request);
+                const gas = await checkedGas(config, request);
+                return () => writeContract(config, { ...request, gas });
               })
               .then(() => credit.refetch())
           }

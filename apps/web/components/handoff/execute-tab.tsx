@@ -10,6 +10,7 @@ import { amountText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
 import { TxStatus } from "@/components/ui/tx-status";
 import type { Clock } from "@/lib/actions";
+import { checkedGas } from "@/lib/checked-gas";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 import { checkQuote } from "@/lib/verify-quote";
@@ -40,7 +41,8 @@ export function ExecuteTab({ order, milestones, contract, chainId, clock, onDone
     if (quote === null) return;
     const receipt = await write.run(async ({ config, call, account }) => {
       const { request } = await simulateContract(config, { ...call, account, functionName: "migrate", args: [quote.migration, quote.items, quote.replacementSig, quote.outgoingSig ?? "0x"] });
-      return () => writeContract(config, request);
+      const gas = await checkedGas(config, request);
+      return () => writeContract(config, { ...request, gas });
     });
     if (receipt !== null) onDone();
   }

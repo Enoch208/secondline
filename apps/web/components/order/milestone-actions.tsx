@@ -8,6 +8,7 @@ import { simulateContract, writeContract } from "wagmi/actions";
 import { OrvButton } from "@/components/orv";
 import { TxStatus } from "@/components/ui/tx-status";
 import type { MilestoneAction } from "@/lib/actions";
+import { checkedGas } from "@/lib/checked-gas";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
@@ -32,14 +33,17 @@ export function MilestoneActions({ order, milestone, actions, contract, onDone }
     const receipt = await write.run(async ({ config, call, account }) => {
       if (action === "approve") {
         const { request } = await simulateContract(config, { ...call, account, functionName: "approveMilestone", args: [order.id, id] });
-        return () => writeContract(config, request);
+        const gas = await checkedGas(config, request);
+        return () => writeContract(config, { ...request, gas });
       }
       if (action === "claim") {
         const { request } = await simulateContract(config, { ...call, account, functionName: "claimUncontested", args: [order.id, id] });
-        return () => writeContract(config, request);
+        const gas = await checkedGas(config, request);
+        return () => writeContract(config, { ...request, gas });
       }
       const { request } = await simulateContract(config, { ...call, account, functionName: "refundOpen", args: [order.id, id, order.revision, 0n, "0x"] });
-      return () => writeContract(config, request);
+      const gas = await checkedGas(config, request);
+      return () => writeContract(config, { ...request, gas });
     });
     if (receipt !== null) onDone();
   }
@@ -48,10 +52,12 @@ export function MilestoneActions({ order, milestone, actions, contract, onDone }
     const receipt = await write.run(async ({ config, call, account }) => {
       if (kind === "submit") {
         const { request } = await simulateContract(config, { ...call, account, functionName: "submitMilestone", args: [order.id, id, hash] });
-        return () => writeContract(config, request);
+        const gas = await checkedGas(config, request);
+        return () => writeContract(config, { ...request, gas });
       }
       const { request } = await simulateContract(config, { ...call, account, functionName: "disputeMilestone", args: [order.id, id, hash] });
-      return () => writeContract(config, request);
+      const gas = await checkedGas(config, request);
+      return () => writeContract(config, { ...request, gas });
     });
     if (receipt !== null) {
       setForm(null);

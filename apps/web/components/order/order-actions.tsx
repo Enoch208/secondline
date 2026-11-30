@@ -5,6 +5,7 @@ import { simulateContract, writeContract } from "wagmi/actions";
 import { Card, OrvButton } from "@/components/orv";
 import { TxStatus } from "@/components/ui/tx-status";
 import type { OrderAction } from "@/lib/actions";
+import { checkedGas } from "@/lib/checked-gas";
 import type { OrderView } from "@/lib/order-model";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
@@ -17,10 +18,12 @@ export function OrderActions({ order, actions, onDone }: { readonly order: Order
     const receipt = await write.run(async ({ config, call, account }) => {
       if (action === "accept") {
         const { request } = await simulateContract(config, { ...call, account, functionName: "acceptOrder", args: [order.id] });
-        return () => writeContract(config, request);
+        const gas = await checkedGas(config, request);
+        return () => writeContract(config, { ...request, gas });
       }
       const { request } = await simulateContract(config, { ...call, account, functionName: "cancelUnaccepted", args: [order.id] });
-      return () => writeContract(config, request);
+      const gas = await checkedGas(config, request);
+      return () => writeContract(config, { ...request, gas });
     });
     if (receipt !== null) onDone();
   }

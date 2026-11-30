@@ -8,6 +8,7 @@ import { amountText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
 import { Field, TextArea } from "@/components/ui/field";
 import { TxStatus } from "@/components/ui/tx-status";
+import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
@@ -28,7 +29,8 @@ export function ResolverCard({ order, milestone, onDone }: { readonly order: Ord
     downloadJson(`secondline-resolution-${order.id}-m${milestone.id + 1}.json`, resolution);
     const receipt = await write.run(async ({ config, call, account }) => {
       const { request } = await simulateContract(config, { ...call, account, functionName: "resolveDispute", args: [order.id, milestone.id, providerAmount, commitment(resolution)] });
-      return () => writeContract(config, request);
+      const gas = await checkedGas(config, request);
+      return () => writeContract(config, { ...request, gas });
     });
     if (receipt !== null) onDone();
   }
