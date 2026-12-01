@@ -11,6 +11,8 @@ const COPY: Record<TxPhase["kind"], { readonly tone: ChipTone; readonly label: s
   pending: { tone: "warning", label: "Waiting for confirmation" },
   confirmed: { tone: "success", label: "Confirmed on chain" },
   reverted: { tone: "danger", label: "Reverted on chain" },
+  cancelled: { tone: "danger", label: "Cancelled in your wallet" },
+  unknown: { tone: "warning", label: "Outcome unknown" },
   failed: { tone: "danger", label: "Not sent" },
 };
 
@@ -29,6 +31,7 @@ export function TxStatus({ phase }: { readonly phase: TxPhase }) {
         <span className="font-mono text-orv-ink-2">{hash}</span>
       ) : null}
       {phase.kind === "failed" ? <span className="text-orv-danger">{phase.failure.message}</span> : null}
+      {phase.kind === "unknown" ? <span className="text-orv-ink-2">{phase.message}</span> : null}
     </div>
   );
 }
