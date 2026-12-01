@@ -6,6 +6,9 @@ import type { MilestoneView, OrderView } from "./order-model";
 
 export type QuoteCheck = { readonly problems: readonly string[]; readonly needsOutgoing: boolean; readonly savings: bigint };
 
+export const maxQuoteHours = 168;
+const clockSkewSeconds = 3_600n;
+
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function checkQuote(
@@ -22,6 +25,7 @@ export function checkQuote(
   if (m.termsHash !== order.termsHash) problems.push("The quote binds different order terms.");
   if (!same(m.asset, order.asset)) problems.push("The quote names a different settlement asset.");
   if (m.expiry <= context.clock.now) problems.push("The quote has expired.");
+  if (m.expiry > context.clock.now + BigInt(maxQuoteHours) * 3_600n + clockSkewSeconds) problems.push("The quote stays valid for more than 7 days. Ask for a shorter one.");
   if (same(m.replacement, order.customer) || same(m.replacement, order.resolver) || same(m.replacement, m.outgoing)) problems.push("The replacement must differ from the customer, resolver and outgoing provider.");
   let needsOutgoing = false;
   let savings = 0n;

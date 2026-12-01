@@ -1,40 +1,58 @@
 "use client";
 
-import { migrationTypedData, parseSignedQuote, quoteSigners, serializeQuote, type SignedQuote } from "@secondline/protocol";
+import { parseSignedQuote, quoteSigners, serializeQuote, type SignedQuote } from "@secondline/protocol";
 import { useEffect, useState } from "react";
+import type { Address } from "viem";
 import { useConnection, useSignTypedData } from "wagmi";
 
 import { Banner } from "@/components/orders/notice";
+import { timeText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
+import type { Clock } from "@/lib/actions";
+import { planConsent } from "@/lib/consent";
 import { downloadJson } from "@/lib/download";
-import type { OrderView } from "@/lib/order-model";
+import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useWriteBlocker } from "@/lib/use-escrow-write";
 
 import { JsonImport } from "./json-import";
 import { QuotePreview } from "./quote-preview";
 
-export function ConsentTab({ order }: { readonly order: OrderView }) {
+export function ConsentTab({ order, milestones, contract, chainId, clock }: {
+  readonly order: OrderView; readonly milestones: readonly MilestoneView[]; readonly contract: Address; readonly chainId: number; readonly clock: Clock | null;
+}) {
   const connection = useConnection();
   const blocker = useWriteBlocker();
   const sign = useSignTypedData();
   const [quote, setQuote] = useState<SignedQuote | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [signatureProblem, setSignatureProblem] = useState<string | null>(null);
   useEffect(() => {
     if (quote === null) return;
     void quoteSigners(quote).then(({ replacement }) =>
-      setProblem(replacement.toLowerCase() === quote.migration.replacement.toLowerCase() ? null : "The replacement signature does not match the named replacement."),
+      setSignatureProblem(replacement.toLowerCase() === quote.migration.replacement.toLowerCase() ? null : "The replacement signature does not match the named replacement."),
     );
   }, [quote]);
+  const plan = quote === null || clock === null ? null : planConsent(quote, order, milestones, { chainId, contract, clock });
+  const problems = [...(plan?.problems ?? []), ...(signatureProblem === null ? [] : [signatureProblem])];
   const isOutgoing = quote !== null && connection.address !== undefined && connection.address.toLowerCase() === quote.migration.outgoing.toLowerCase();
   return (
     <Card radius={12} className="flex flex-col gap-5 p-5">
       <p className="text-[13px] leading-[1.5] text-orv-ink-2">
         For delegation before the overdue cutoff, the outgoing provider signs the same quote. Once you sign, the customer can move this work away from you. Work you already submitted can never be moved.
       </p>
-      <JsonImport label="Signed quote from the replacement" hint="Signatures are checked in your browser." parse={parseSignedQuote} onParsed={(value) => setQuote(value)} />
-      {problem !== null ? <Banner tone="danger">{problem}</Banner> : null}
-      {quote !== null && problem === null ? (
+      <JsonImport label="Signed quote from the replacement" hint="Checked against this order before you can sign." parse={parseSignedQuote} onParsed={(value) => { setQuote(value); setSignatureProblem(null); }} />
+      {problems.map((problem) => <Banner key={problem} tone="danger">{problem}</Banner>)}
+      {quote !== null && plan !== null && problems.length === 0 ? (
         <>
+          <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-1.5 text-[13px] max-[809.98px]:grid-cols-1">
+            <dt className="text-orv-ink-2">Order</dt>
+            <dd>#{order.id.toString()} · revision {quote.migration.revision.toString()}</dd>
+            <dt className="text-orv-ink-2">Outgoing (you)</dt>
+            <dd className="break-all font-mono text-[12px]">{quote.migration.outgoing}</dd>
+            <dt className="text-orv-ink-2">Replacement</dt>
+            <dd className="break-all font-mono text-[12px]">{quote.migration.replacement}</dd>
+            <dt className="text-orv-ink-2">Quote expires</dt>
+            <dd>{timeText(quote.migration.expiry)}</dd>
+          </dl>
           <QuotePreview quote={quote} order={order} />
           {!isOutgoing ? <Banner tone="warning">Connect the outgoing provider's wallet to co-sign.</Banner> : null}
           <div className="flex flex-wrap items-center gap-2">
@@ -43,7 +61,7 @@ export function ConsentTab({ order }: { readonly order: OrderView }) {
               disabled={!isOutgoing || blocker !== null}
               pending={sign.isPending}
               onClick={() =>
-                void sign.mutateAsync(migrationTypedData(quote.chainId, quote.contract, quote.migration)).then((outgoingSig) =>
+                void sign.mutateAsync(plan.typedData).then((outgoingSig) =>
                   downloadJson(`secondline-quote-${order.id}-rev${order.revision}-consented.json`, serializeQuote({ ...quote, outgoingSig })),
                 )
               }

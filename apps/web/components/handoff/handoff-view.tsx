@@ -65,7 +65,7 @@ export function HandoffView({ orderId, preselect }: { readonly orderId: bigint; 
       <div className="orv-swap" key={tab}>
         {tab === "package" ? <PackageTab {...shared} preselect={preselect} /> : null}
         {tab === "quote" ? <QuoteTab {...shared} /> : null}
-        {tab === "consent" ? <ConsentTab order={state.order} /> : null}
+        {tab === "consent" ? <ConsentTab {...shared} clock={clock} /> : null}
         {tab === "execute" ? <ExecuteTab {...shared} clock={clock} onDone={state.refetch} /> : null}
       </div>
     </>,

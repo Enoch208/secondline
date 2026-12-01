@@ -12,6 +12,7 @@ import { downloadJson, localInput, toUnixSeconds } from "@/lib/download";
 import { assetInfo } from "@/lib/escrow";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useWriteBlocker } from "@/lib/use-escrow-write";
+import { maxQuoteHours } from "@/lib/verify-quote";
 
 import { JsonImport } from "./json-import";
 
@@ -47,7 +48,7 @@ export function QuoteTab({ order, milestones, contract, chainId }: { readonly or
 
   async function signQuote() {
     if (!ready || manifest === null || outgoing === undefined || connection.address === undefined) return;
-    const hours = BigInt(Math.max(1, Math.min(168, Number(expiryHours) || 24)));
+    const hours = BigInt(Math.max(1, Math.min(maxQuoteHours, Number(expiryHours) || 24)));
     const migration = {
       orderId: order.id, revision: order.revision, outgoing, replacement: connection.address, asset: order.asset,
       itemsHash: itemsHash(items), termsHash: order.termsHash, handoffHash: manifestHash(manifest),
