@@ -432,7 +432,7 @@ into a command.
 
 ## Testing
 
-**85 contract tests, 24 TypeScript unit tests and 4 end-to-end scenarios**, run on every push in
+**85 contract tests, 33 TypeScript unit tests and 4 end-to-end scenarios**, run on every push in
 GitHub Actions, plus the 8-transaction mainnet run above. Fuzz tests run 1,000 times each; each
 invariant runs 1,000 sequences of 64 random calls, and the handler is not allowed to revert.
 
@@ -451,7 +451,7 @@ invariant runs 1,000 sequences of 64 random calls, and the handler is not allowe
 | `invariant/EscrowInvariant.t.sol`       | 3     | Conservation per order, solvency per asset, resolver never credited                                     |
 | `Deploy.t.sol`                          | 3     | Deploy script terms and the mainnet period guard                                                        |
 | `packages/protocol/test/`               | 16    | Canonical JSON, manifests, quotes, settlements, typed data                                              |
-| `apps/web/lib/*.test.ts`                | 8     | Which actions each role sees, duration text, checked gas                                                |
+| `apps/web/lib/*.test.ts`                | 17    | Which actions each role sees, duration text, checked gas, quote consent checks, transaction outcomes    |
 | `packages/protocol/e2e/scenario.e2e.ts` | 4     | Delegation with both signatures, refused consentless delegation, overdue recovery, withdraw-only payout |
 
 The token path is tested but not enabled on mainnet, where the token cap is zero.

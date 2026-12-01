@@ -19,7 +19,7 @@ export const HERO = {
     "milestones move to a replacement without restarting or paying twice.",
   ],
   primary: { label: "Create an order", href: "/orders/new" },
-  secondaryVideo: "Watch the 3-min demo",
+  secondaryVideo: "Watch the 2-min demo",
   secondaryTour: "See how it works",
 } as const;
 
