@@ -1,4 +1,4 @@
-export const CLIPS_URL: string | null = null;
+export const CLIPS_URL: string | null = "https://youtu.be/m8c1zGlw1D0";
 
 export const NAV = {
   links: [
