@@ -38,7 +38,7 @@ export const PROOF: ProofItem[] = [
 ];
 
 export const PROOF_STATS = [
-  { value: "33", label: "Protocol and app tests passing" },
+  { value: "48", label: "Protocol and app tests passing" },
   { value: "1990", label: "QIE Mainnet chain ID, checked over RPC" },
   { value: "85", label: "Contract tests passing, with fuzz and invariants" },
   { value: "0", label: "Protocol fee in the pilot" },

@@ -308,7 +308,13 @@ Read back after the deploy: `reviewPeriod` 172800, `gracePeriod` 86400, `capOf(0
 - **Wallets.** QIE Wallet through EIP-6963 discovery (`rdns` `me.qiewallet`), a `window.qie`
   fallback, and any other injected EIP-1193 wallet. The app switches or refuses the wrong chain
   before any write.
-- **Assets.** Native QIE only. QUSDC is not enabled and QIE ID name resolution is not integrated.
+- **QIE ID names.** The app shows a participant's `.qie` name next to its address. The new-order
+  form looks up a `.qie` name and fills in the address only after you choose it. Names resolve on
+  chain through QIE's wallet and paid record stores. The store implementations are pinned, so an
+  upgrade stops resolution instead of redirecting it. A reverse name appears only when it resolves
+  forward to the same address, and only plain ASCII names are accepted. A name is labelled as a
+  readable name, never as verified identity.
+- **Assets.** Native QIE only. QUSDC is not enabled.
 
 ## Screens
 
@@ -432,27 +438,27 @@ into a command.
 
 ## Testing
 
-**85 contract tests, 33 TypeScript unit tests and 4 end-to-end scenarios**, run on every push in
+**85 contract tests, 48 TypeScript unit tests and 4 end-to-end scenarios**, run on every push in
 GitHub Actions, plus the 8-transaction mainnet run above. Fuzz tests run 1,000 times each; each
 invariant runs 1,000 sequences of 64 random calls, and the handler is not allowed to revert.
 
-| Suite                                   | Tests | What it covers                                                                                          |
-| --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------- |
-| `EscrowCreate.t.sol`                    | 10    | Funding, limits, participants, dates, acceptance                                                        |
-| `EscrowLifecycle.t.sol`                 | 10    | Happy path, cancellation, closed and terminal states, withdrawal                                        |
-| `EscrowReview.t.sol`                    | 7     | Submission, review and dispute windows, revision counting                                               |
-| `EscrowDispute.t.sol`                   | 6     | Resolver splits and bounds, mutual settlement and its signature checks                                  |
-| `EscrowRefund.t.sol`                    | 7     | Consented and overdue refunds, late submission, revision binding                                        |
-| `EscrowMigration.t.sol`                 | 8     | Handoffs with and without consent, rollback, chained handoffs                                           |
-| `EscrowMigrationAuth.t.sol`             | 12    | Stale, expired, replayed, tampered, wrong-domain and wrong-signer quotes                                |
-| `EscrowSafety.t.sol`                    | 7     | Reentrancy, failed and forced transfers, EIP-712 digest, ERC-1271                                       |
-| `EscrowToken.t.sol`                     | 8     | The token path: caps, allowances, fee-on-transfer, unsolicited transfers                                |
-| `EscrowFuzz.t.sol`                      | 4     | Exact funding, savings conservation, split conservation, single payout                                  |
-| `invariant/EscrowInvariant.t.sol`       | 3     | Conservation per order, solvency per asset, resolver never credited                                     |
-| `Deploy.t.sol`                          | 3     | Deploy script terms and the mainnet period guard                                                        |
-| `packages/protocol/test/`               | 16    | Canonical JSON, manifests, quotes, settlements, typed data                                              |
-| `apps/web/lib/*.test.ts`                | 17    | Which actions each role sees, duration text, checked gas, quote consent checks, transaction outcomes    |
-| `packages/protocol/e2e/scenario.e2e.ts` | 4     | Delegation with both signatures, refused consentless delegation, overdue recovery, withdraw-only payout |
+| Suite                                   | Tests | What it covers                                                                                                           |
+| --------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------ |
+| `EscrowCreate.t.sol`                    | 10    | Funding, limits, participants, dates, acceptance                                                                         |
+| `EscrowLifecycle.t.sol`                 | 10    | Happy path, cancellation, closed and terminal states, withdrawal                                                         |
+| `EscrowReview.t.sol`                    | 7     | Submission, review and dispute windows, revision counting                                                                |
+| `EscrowDispute.t.sol`                   | 6     | Resolver splits and bounds, mutual settlement and its signature checks                                                   |
+| `EscrowRefund.t.sol`                    | 7     | Consented and overdue refunds, late submission, revision binding                                                         |
+| `EscrowMigration.t.sol`                 | 8     | Handoffs with and without consent, rollback, chained handoffs                                                            |
+| `EscrowMigrationAuth.t.sol`             | 12    | Stale, expired, replayed, tampered, wrong-domain and wrong-signer quotes                                                 |
+| `EscrowSafety.t.sol`                    | 7     | Reentrancy, failed and forced transfers, EIP-712 digest, ERC-1271                                                        |
+| `EscrowToken.t.sol`                     | 8     | The token path: caps, allowances, fee-on-transfer, unsolicited transfers                                                 |
+| `EscrowFuzz.t.sol`                      | 4     | Exact funding, savings conservation, split conservation, single payout                                                   |
+| `invariant/EscrowInvariant.t.sol`       | 3     | Conservation per order, solvency per asset, resolver never credited                                                      |
+| `Deploy.t.sol`                          | 3     | Deploy script terms and the mainnet period guard                                                                         |
+| `packages/protocol/test/`               | 28    | Canonical JSON, manifests, quotes, settlements, typed data, QIE ID name resolution                                       |
+| `apps/web/lib/*.test.ts`                | 20    | Which actions each role sees, duration text, checked gas, quote consent checks, transaction outcomes, QIE ID read errors |
+| `packages/protocol/e2e/scenario.e2e.ts` | 4     | Delegation with both signatures, refused consentless delegation, overdue recovery, withdraw-only payout                  |
 
 The token path is tested but not enabled on mainnet, where the token cap is zero.
 

@@ -9,3 +9,4 @@ export * from "./terms-package";
 export * from "./evidence";
 export * from "./quote";
 export * from "./settlement";
+export * from "./qie-id";

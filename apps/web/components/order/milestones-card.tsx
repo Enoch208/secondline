@@ -6,6 +6,7 @@ import type { Address } from "viem";
 import { Card } from "@/components/orv";
 import { TABLE, TBODY, THEAD_ROW } from "@/components/pages/PageHeader";
 import { shortHex } from "@/components/ui/mono";
+import { QieName } from "@/components/ui/qie-name";
 import { milestoneActions, type Clock } from "@/lib/actions";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 
@@ -40,7 +41,9 @@ export function MilestonesCard({ order, milestones, account, clock, contract, on
           {milestones.map((milestone) => (
             <tr key={milestone.id} className="align-top">
               <td className="font-mono font-medium">{milestoneLabel(milestone.id)}</td>
-              <td className="font-mono text-[12px]" title={milestone.assignee}>{shortHex(milestone.assignee)}</td>
+              <td className="font-mono text-[12px]" title={milestone.assignee}>
+                <span className="flex flex-wrap items-center gap-1.5">{shortHex(milestone.assignee)}<QieName address={milestone.assignee} /></span>
+              </td>
               <td className="text-right">{amountText(milestone.amount, order.asset)}</td>
               <td className="text-orv-ink-2">{timeText(milestone.dueAt)}</td>
               <td><MilestoneChip status={milestone.status} /></td>

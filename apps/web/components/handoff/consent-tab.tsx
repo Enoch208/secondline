@@ -8,6 +8,7 @@ import { useConnection, useSignTypedData } from "wagmi";
 import { Banner } from "@/components/orders/notice";
 import { timeText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
+import { QieName } from "@/components/ui/qie-name";
 import type { Clock } from "@/lib/actions";
 import { planConsent } from "@/lib/consent";
 import { downloadJson } from "@/lib/download";
@@ -47,9 +48,9 @@ export function ConsentTab({ order, milestones, contract, chainId, clock }: {
             <dt className="text-orv-ink-2">Order</dt>
             <dd>#{order.id.toString()} · revision {quote.migration.revision.toString()}</dd>
             <dt className="text-orv-ink-2">Outgoing (you)</dt>
-            <dd className="break-all font-mono text-[12px]">{quote.migration.outgoing}</dd>
+            <dd className="flex flex-wrap items-center gap-1.5 break-all font-mono text-[12px]">{quote.migration.outgoing}<QieName address={quote.migration.outgoing} /></dd>
             <dt className="text-orv-ink-2">Replacement</dt>
-            <dd className="break-all font-mono text-[12px]">{quote.migration.replacement}</dd>
+            <dd className="flex flex-wrap items-center gap-1.5 break-all font-mono text-[12px]">{quote.migration.replacement}<QieName address={quote.migration.replacement} /></dd>
             <dt className="text-orv-ink-2">Quote expires</dt>
             <dd>{timeText(quote.migration.expiry)}</dd>
           </dl>

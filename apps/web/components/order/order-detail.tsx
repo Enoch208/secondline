@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { Address } from "viem";
 import { useConnection } from "wagmi";
 
 import { Banner } from "@/components/orders/notice";
@@ -9,6 +10,7 @@ import { OrvButton } from "@/components/orv";
 import { PageHeader } from "@/components/pages/PageHeader";
 import { Tile, TileSkeleton } from "@/components/pages/Tile";
 import { CopyHex } from "@/components/ui/mono";
+import { QieName } from "@/components/ui/qie-name";
 import { orderActions } from "@/lib/actions";
 import { deployment } from "@/lib/deployment";
 import { escrow } from "@/lib/escrow";
@@ -21,11 +23,12 @@ import { OrderActions } from "./order-actions";
 import { Timeline } from "./timeline";
 import { WithdrawCard } from "./withdraw-card";
 
-function Party({ label, address }: { readonly label: string; readonly address: string }) {
+function Party({ label, address }: { readonly label: string; readonly address: Address }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className="t-micro text-orv-ink-2">{label}</span>
       <CopyHex value={address} label={label} />
+      <QieName address={address} />
     </span>
   );
 }
