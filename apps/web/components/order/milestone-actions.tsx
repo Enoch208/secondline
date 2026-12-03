@@ -10,7 +10,7 @@ import { TxStatus } from "@/components/ui/tx-status";
 import type { MilestoneAction } from "@/lib/actions";
 import { checkedGas } from "@/lib/checked-gas";
 import { useEscrowTarget } from "@/lib/escrow-context";
-import { escrowCalls, v2Call } from "@/lib/escrow-calls";
+import { escrowCalls, v2Call, v3Call } from "@/lib/escrow-calls";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { disputePath, handoffPath } from "@/lib/routes";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
@@ -43,6 +43,13 @@ export function MilestoneActions({ order, milestone, actions, contract, onDone }
       }
       if (action === "claim") {
         const { request } = await simulateContract(config, { ...common, account, functionName: "claimUncontested", args: [order.id, id] });
+        const gas = await checkedGas(config, request);
+        return () => writeContract(config, { ...request, gas });
+      }
+      if (versioned.version === "v3") {
+        const expectedVersion = milestone.version;
+        if (expectedVersion === null) throw new Error("This milestone has no version on the v3 escrow. Nothing was sent.");
+        const { request } = await simulateContract(config, { ...v3Call(versioned), account, functionName: "refundOpen", args: [order.id, id, expectedVersion, 0n, "0x"] });
         const gas = await checkedGas(config, request);
         return () => writeContract(config, { ...request, gas });
       }
