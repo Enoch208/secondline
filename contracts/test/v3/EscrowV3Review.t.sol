@@ -45,10 +45,27 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         escrow.disputeMilestone(orderId, 0, keccak256("reason"));
     }
 
-    function test_disputeClosesAtReviewCutoffAndClaimOpens() public {
+    function test_earlySubmissionReviewRunsFromDueDate() public {
         uint256 orderId = _activeNative(_amounts(3 ether));
+        uint256 other = _activeNative(_amounts(2 ether));
+        vm.warp(START + 1);
         _submit(orderId, 0, providerA);
-        uint256 cutoff = block.timestamp + REVIEW;
+        _submit(other, 0, providerA);
+        uint256 cutoff = uint256(FIRST_DUE) + REVIEW;
+        vm.warp(cutoff - 1);
+        vm.prank(providerA);
+        vm.expectRevert(abi.encodeWithSelector(Errors.ReviewWindowOpen.selector, 0, cutoff));
+        escrow.claimUncontested(orderId, 0);
+        _dispute(other, 0);
+        assertEq(uint8(_milestone(other, 0).status), uint8(IEscrow.MilestoneStatus.Disputed));
+    }
+
+    function test_lateSubmissionReviewRunsFromSubmission() public {
+        uint256 orderId = _activeNative(_amounts(3 ether));
+        uint256 submittedAt = uint256(FIRST_DUE) + GRACE - 1;
+        vm.warp(submittedAt);
+        _submit(orderId, 0, providerA);
+        uint256 cutoff = submittedAt + REVIEW;
         vm.warp(cutoff - 1);
         vm.prank(providerA);
         vm.expectRevert(abi.encodeWithSelector(Errors.ReviewWindowOpen.selector, 0, cutoff));
@@ -57,9 +74,25 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         vm.prank(customer);
         vm.expectRevert(abi.encodeWithSelector(Errors.DisputeWindowClosed.selector, 0, cutoff));
         escrow.disputeMilestone(orderId, 0, keccak256("late"));
+    }
+
+    function test_disputeClosesAtExactCutoff() public {
+        uint256 orderId = _activeNative(_amounts(3 ether));
+        _submit(orderId, 0, providerA);
+        uint256 cutoff = uint256(FIRST_DUE) + REVIEW;
+        vm.warp(cutoff);
+        vm.prank(customer);
+        vm.expectRevert(abi.encodeWithSelector(Errors.DisputeWindowClosed.selector, 0, cutoff));
+        escrow.disputeMilestone(orderId, 0, keccak256("late"));
         vm.prank(stranger);
         vm.expectRevert(abi.encodeWithSelector(Errors.NotAssignee.selector, stranger));
         escrow.claimUncontested(orderId, 0);
+    }
+
+    function test_claimOpensAtExactCutoff() public {
+        uint256 orderId = _activeNative(_amounts(3 ether));
+        _submit(orderId, 0, providerA);
+        vm.warp(uint256(FIRST_DUE) + REVIEW);
         vm.prank(providerA);
         escrow.claimUncontested(orderId, 0);
         assertEq(_claimable(providerA), 3 ether);

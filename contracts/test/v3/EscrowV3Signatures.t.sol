@@ -39,6 +39,25 @@ contract EscrowV3SignaturesTest is SigningV3Fixture {
         escrow.migrate(first, firstReplacementSig, firstOutgoingSig);
     }
 
+    function test_versionAloneRejectsMigrationReplay() public {
+        uint256 orderId = _activeNative(_amounts(10 ether, 20 ether));
+        IEscrow.MigrationItem[] memory items = _items(_item(orderId, 0, 10 ether, _dueAt(0)));
+        IEscrow.Migration memory quote = _offer(orderId, providerA, providerB, items);
+        bytes32 digest = _migrationDigest(quote);
+        bytes memory replacementSig = _sign(providerBKey, digest);
+        bytes memory outgoingSig = _sign(providerAKey, digest);
+        _reassign(orderId, providerA, providerC, providerCKey, providerAKey);
+        _reassign(orderId, providerC, providerA, providerAKey, providerCKey);
+        IEscrow.Milestone memory current = _milestone(orderId, 0);
+        assertEq(current.assignee, providerA);
+        assertEq(current.amount, 10 ether);
+        assertEq(current.dueAt, _dueAt(0));
+        assertEq(current.version, 3);
+        vm.prank(customer);
+        vm.expectRevert(abi.encodeWithSelector(Errors.StaleVersion.selector, 0, 1, 3));
+        escrow.migrate(quote, replacementSig, outgoingSig);
+    }
+
     function test_refundConsentBindsMilestoneVersion() public {
         uint256 orderId = _activeNative(_amounts(4 ether, 6 ether));
         uint64 expiry = uint64(block.timestamp + 1 hours);

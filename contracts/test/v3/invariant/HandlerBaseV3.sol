@@ -67,6 +67,11 @@ abstract contract HandlerBaseV3 is CommonBase, StdUtils {
         return uint256(milestone.dueAt) + escrow.gracePeriod();
     }
 
+    function _reviewEnd(IEscrow.Milestone memory milestone) internal view returns (uint256) {
+        uint256 start = milestone.submittedAt > milestone.dueAt ? milestone.submittedAt : milestone.dueAt;
+        return start + escrow.reviewPeriod();
+    }
+
     function _sign(address signer, bytes32 structHash) internal view returns (bytes memory) {
         bytes32 digest = DigestsV3.typed(escrow.domainSeparator(), structHash);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(keyOf[signer], digest);

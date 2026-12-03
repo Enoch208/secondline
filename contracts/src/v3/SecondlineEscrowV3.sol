@@ -98,7 +98,7 @@ contract SecondlineEscrowV3 is SecondlineSettlementV3 {
         Order storage order = _activeOrder(orderId);
         _requireCustomer(order);
         Milestone storage milestone = _submittedMilestone(orderId, order, id);
-        uint256 cutoff = uint256(milestone.submittedAt) + reviewPeriod;
+        uint256 cutoff = _reviewCutoff(milestone);
         if (block.timestamp >= cutoff) revert DisputeWindowClosed(id, cutoff);
         milestone.status = MilestoneStatus.Disputed;
         milestone.disputedAt = uint64(block.timestamp);
@@ -111,9 +111,14 @@ contract SecondlineEscrowV3 is SecondlineSettlementV3 {
         Order storage order = _activeOrder(orderId);
         Milestone storage milestone = _submittedMilestone(orderId, order, id);
         if (msg.sender != milestone.assignee) revert NotAssignee(msg.sender);
-        uint256 cutoff = uint256(milestone.submittedAt) + reviewPeriod;
+        uint256 cutoff = _reviewCutoff(milestone);
         if (block.timestamp < cutoff) revert ReviewWindowOpen(id, cutoff);
         _settle(orderId, order, id, milestone.amount, bytes32(0));
+    }
+
+    function _reviewCutoff(Milestone storage milestone) internal view returns (uint256) {
+        uint256 start = milestone.submittedAt > milestone.dueAt ? milestone.submittedAt : milestone.dueAt;
+        return start + reviewPeriod;
     }
 
     function _validateOrder(OrderInput calldata input) private view returns (uint256 total) {

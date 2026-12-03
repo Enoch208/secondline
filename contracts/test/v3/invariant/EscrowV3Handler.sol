@@ -79,7 +79,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
         if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Submitted) return;
-        if (block.timestamp >= uint256(milestone.submittedAt) + escrow.reviewPeriod()) return;
+        if (block.timestamp >= _reviewEnd(milestone)) return;
         vm.prank(customer);
         escrow.disputeMilestone(orderId, id, keccak256("reason"));
     }
@@ -88,7 +88,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
         if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Submitted) return;
-        uint256 cutoff = uint256(milestone.submittedAt) + escrow.reviewPeriod();
+        uint256 cutoff = _reviewEnd(milestone);
         if (block.timestamp < cutoff) vm.warp(cutoff);
         vm.prank(milestone.assignee);
         escrow.claimUncontested(orderId, id);

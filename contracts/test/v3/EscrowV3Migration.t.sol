@@ -65,7 +65,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
         vm.expectRevert(abi.encodeWithSelector(Errors.NotAssignee.selector, providerA));
         escrow.submitMilestone(orderId, 0, EVIDENCE);
         _submit(orderId, 0, providerB);
-        vm.warp(block.timestamp + REVIEW);
+        vm.warp(uint256(FIRST_DUE) + REVIEW);
         vm.prank(providerA);
         vm.expectRevert(abi.encodeWithSelector(Errors.NotAssignee.selector, providerA));
         escrow.claimUncontested(orderId, 0);
