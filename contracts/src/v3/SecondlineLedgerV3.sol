@@ -62,17 +62,33 @@ abstract contract SecondlineLedgerV3 is ISecondlineEscrowV3, ISecondlineErrorsV3
         return credits[asset][recipient];
     }
 
+    function shortfall(address asset) external view returns (uint256) {
+        if (asset != address(0) && asset != token) return 0;
+        uint256 liabilities = escrowedByAsset[asset] + claimableByAsset[asset];
+        uint256 balance = asset == address(0) ? address(this).balance : IERC20(asset).balanceOf(address(this));
+        return liabilities > balance ? liabilities - balance : 0;
+    }
+
     function withdraw(address asset) external nonReentrant {
+        _withdraw(asset, msg.sender);
+    }
+
+    function withdrawTo(address asset, address recipient) external nonReentrant {
+        _withdraw(asset, recipient);
+    }
+
+    function _withdraw(address asset, address recipient) private {
+        if (recipient == address(0)) revert InvalidRecipient();
         uint256 amount = credits[asset][msg.sender];
         if (amount == 0) revert NothingToWithdraw();
         credits[asset][msg.sender] = 0;
         claimableByAsset[asset] -= amount;
-        emit Withdrawn(msg.sender, asset, amount);
+        emit Withdrawn(msg.sender, recipient, asset, amount);
         if (asset == address(0)) {
-            (bool sent,) = payable(msg.sender).call{value: amount}("");
+            (bool sent,) = payable(recipient).call{value: amount}("");
             if (!sent) revert NativeTransferFailed();
         } else {
-            IERC20(asset).safeTransfer(msg.sender, amount);
+            IERC20(asset).safeTransfer(recipient, amount);
         }
     }
 

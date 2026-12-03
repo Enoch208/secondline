@@ -28,3 +28,35 @@ contract ReentrantReceiverV3 {
         }
     }
 }
+
+contract ReentrantRecipientV3 {
+    ISecondlineEscrowV3 public immutable escrow;
+    address public immutable sink;
+    address public immutable spare;
+    uint256 public receivedCount;
+    bool public reentryAttempted;
+    bool public reentrySucceeded;
+    bytes4 public reentryReason;
+
+    constructor(ISecondlineEscrowV3 target, address sink_, address spare_) {
+        escrow = target;
+        sink = sink_;
+        spare = spare_;
+    }
+
+    function pullTo(address recipient) external {
+        escrow.withdrawTo(address(0), recipient);
+    }
+
+    receive() external payable {
+        receivedCount += 1;
+        if (reentryAttempted) return;
+        reentryAttempted = true;
+        try escrow.withdrawTo(spare, sink) {
+            reentrySucceeded = true;
+        } catch (bytes memory reason) {
+            reentryReason = bytes4(reason);
+        }
+    }
+}
+

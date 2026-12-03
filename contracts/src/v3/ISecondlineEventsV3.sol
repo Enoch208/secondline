@@ -65,6 +65,6 @@ interface ISecondlineEventsV3 {
     event MilestoneRefunded(uint256 indexed orderId, uint16 indexed milestoneId, uint256 amount, uint64 revision);
     event OrderClosed(uint256 indexed orderId, uint64 revision);
     event CreditAllocated(address indexed recipient, address indexed asset, uint256 indexed orderId, uint256 amount);
-    event Withdrawn(address indexed recipient, address indexed asset, uint256 amount);
+    event Withdrawn(address indexed owner, address indexed recipient, address indexed asset, uint256 amount);
     event DisputeTimedOut(uint256 indexed orderId, uint16 indexed milestoneId);
 }

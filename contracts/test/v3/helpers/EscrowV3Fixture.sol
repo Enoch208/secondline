@@ -112,6 +112,22 @@ abstract contract EscrowV3Fixture is Test {
         escrow.submitMilestone(orderId, id, EVIDENCE);
     }
 
+    function _settledOn(SecondlineEscrowV3 target, address asset, uint256 amount, address provider)
+        internal
+        returns (uint256 orderId)
+    {
+        IEscrow.OrderInput memory input = _input(asset, _amounts(amount));
+        input.provider = provider;
+        vm.prank(customer);
+        orderId = target.createOrder{value: asset == address(0) ? amount : 0}(input);
+        vm.prank(provider);
+        target.acceptOrder(orderId);
+        vm.prank(provider);
+        target.submitMilestone(orderId, 0, EVIDENCE);
+        vm.prank(customer);
+        target.approveMilestone(orderId, 0);
+    }
+
     function _dispute(uint256 orderId, uint16 id) internal {
         vm.prank(customer);
         escrow.disputeMilestone(orderId, id, keccak256("reason"));

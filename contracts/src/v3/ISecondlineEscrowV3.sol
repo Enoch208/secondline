@@ -104,12 +104,14 @@ interface ISecondlineEscrowV3 is ISecondlineEventsV3 {
     function settleStalledDispute(uint256 orderId, uint16 id) external;
     function resolveMutually(Settlement calldata settlement, bytes calldata counterpartySig) external;
     function withdraw(address asset) external;
+    function withdrawTo(address asset, address recipient) external;
 
     function getOrder(uint256 orderId) external view returns (Order memory);
     function getMilestone(uint256 orderId, uint16 id) external view returns (Milestone memory);
     function claimable(address asset, address recipient) external view returns (uint256);
     function orderCount() external view returns (uint256);
     function capOf(address asset) external view returns (uint256);
+    function shortfall(address asset) external view returns (uint256);
     function reviewPeriod() external view returns (uint64);
     function gracePeriod() external view returns (uint64);
     function resolutionPeriod() external view returns (uint64);

@@ -48,6 +48,7 @@ interface ISecondlineErrorsV3 {
     error InvalidOutgoingSignature();
     error InvalidRefundConsent();
     error InvalidCounterpartySignature();
+    error InvalidRecipient();
     error NothingToWithdraw();
     error NativeTransferFailed();
 }

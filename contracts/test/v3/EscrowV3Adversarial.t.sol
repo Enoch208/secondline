@@ -4,6 +4,8 @@ pragma solidity 0.8.28;
 import {ISecondlineEscrowV3 as IEscrow} from "../../src/v3/ISecondlineEscrowV3.sol";
 import {ISecondlineEventsV3 as Events} from "../../src/v3/ISecondlineEventsV3.sol";
 import {ISecondlineErrorsV3 as Errors} from "../../src/v3/ISecondlineErrorsV3.sol";
+import {SecondlineEscrowV3} from "../../src/v3/SecondlineEscrowV3.sol";
+import {BlacklistToken, BurnableToken} from "./mocks/TokenMocksV3.sol";
 import {EscrowV3Fixture} from "./helpers/EscrowV3Fixture.sol";
 
 contract EscrowV3AdversarialTest is EscrowV3Fixture {
@@ -55,5 +57,46 @@ contract EscrowV3AdversarialTest is EscrowV3Fixture {
         assertEq(_claimable(providerA), 50 ether);
         assertEq(_claimable(customer), 50 ether);
         _assertConserved(orderId);
+    }
+
+    function test_I02_blacklistedRecipientRedirectsCredit() public {
+        BlacklistToken usdc = new BlacklistToken();
+        SecondlineEscrowV3 target =
+            new SecondlineEscrowV3(address(usdc), NATIVE_CAP, TOKEN_CAP, REVIEW, GRACE, RESOLUTION);
+        usdc.mint(customer, 10e6);
+        vm.prank(customer);
+        usdc.approve(address(target), 10e6);
+        _settledOn(target, address(usdc), 10e6, providerA);
+        usdc.setBlocked(providerA, true);
+        vm.prank(providerA);
+        vm.expectRevert(bytes("blacklisted"));
+        target.withdraw(address(usdc));
+        assertEq(target.claimable(address(usdc), providerA), 10e6);
+        vm.prank(providerA);
+        target.withdrawTo(address(usdc), stranger);
+        assertEq(usdc.balanceOf(stranger), 10e6);
+        assertEq(target.claimable(address(usdc), providerA), 0);
+        assertEq(target.shortfall(address(usdc)), 0);
+    }
+
+    function test_I02_issuerBurnIsReportedByShortfall() public {
+        BurnableToken rt = new BurnableToken();
+        SecondlineEscrowV3 target =
+            new SecondlineEscrowV3(address(rt), NATIVE_CAP, TOKEN_CAP, REVIEW, GRACE, RESOLUTION);
+        rt.mint(customer, 20e6);
+        vm.prank(customer);
+        rt.approve(address(target), 20e6);
+        _settledOn(target, address(rt), 10e6, providerA);
+        _settledOn(target, address(rt), 10e6, providerB);
+        rt.burn(address(target), 1);
+        assertEq(target.shortfall(address(rt)), 1);
+        vm.prank(providerA);
+        target.withdraw(address(rt));
+        assertEq(target.shortfall(address(rt)), 1);
+        vm.prank(providerB);
+        vm.expectRevert();
+        target.withdraw(address(rt));
+        assertEq(target.claimable(address(rt), providerB), 10e6);
+        assertEq(target.claimableByAsset(address(rt)), 10e6);
     }
 }
