@@ -49,6 +49,7 @@ contract EscrowV3AdversarialTest is EscrowV3Fixture {
         vm.warp(block.timestamp + RESOLUTION);
         vm.startPrank(customer);
         escrow.settleStalledDispute(orderId, 0);
+        assertEq(_claimable(providerA), 15 ether);
         escrow.settleStalledDispute(orderId, 1);
         vm.stopPrank();
         assertEq(_claimable(providerA), 50 ether);
