@@ -13,3 +13,6 @@ export * from "./settlement";
 export * from "./qie-id";
 export * from "./abi-v3";
 export * from "./abi-common";
+export * from "./quote-v3";
+export * from "./settlement-v3";
+export * from "./assets";
