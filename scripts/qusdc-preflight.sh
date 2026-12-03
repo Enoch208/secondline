@@ -11,6 +11,7 @@ slot=0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc
 listing=https://qiedex.qie.digital/official-token-contract-addresses-qie-network.md
 transfer_topic=0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef
 record="$root/deployments/1990-qusdc-preflight.json"
+trap 'rm -f "$record.tmp"' EXIT
 
 fail() { echo "$1" >&2; exit 65; }
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
@@ -24,16 +25,18 @@ case "$mode" in
     tx="$3"
     units="$4"
     [[ "$tx" =~ ^0x[0-9a-fA-F]{64}$ ]] || fail "txHash must be 0x followed by 64 hex characters"
-    [[ "$units" =~ ^[0-9]+$ ]] || fail "units must be digits only"
-    [ "$units" != 0 ] || fail "units must be above zero"
+    [[ "$units" =~ ^[1-9][0-9]*$ ]] || fail "units must be a positive integer without leading zeros"
     ;;
   *) fail "unknown mode: $mode" ;;
 esac
 
 [ "$(cast chain-id --rpc-url "$rpc")" = 1990 ] || fail "RPC $rpc is not chain 1990"
-balance="$(cast call --rpc-url "$rpc" "$token" "balanceOf(address)(uint256)" "$recipient" | number)"
 
 if [ "$mode" = reads ]; then
+  if [ -f "$record" ] && [ "$(jq -r '.transfer != null' "$record")" = true ]; then
+    fail "$record already holds a recorded transfer; refusing to overwrite it"
+  fi
+  balance="$(cast call --rpc-url "$rpc" "$token" "balanceOf(address)(uint256)" "$recipient" | number)"
   code="$(cast code --rpc-url "$rpc" "$token")"
   [ "$code" != 0x ] || fail "no code at $token"
   code_keccak="$(cast keccak "$code")"
@@ -75,12 +78,13 @@ receipt="$(cast rpc --rpc-url "$rpc" eth_getTransactionReceipt "$tx")"
 [ "$receipt" != null ] || fail "no receipt for $tx yet"
 [ "$(jq -r .status <<<"$receipt")" = 0x1 ] || [ "$(jq -r .status <<<"$receipt")" = 1 ] || fail "transaction $tx did not succeed"
 matches="$(jq -c --arg token "$(lower "$token")" --arg topic "$transfer_topic" \
-  '[.logs[] | select((.address | ascii_downcase) == $token and .topics[0] == $topic)]' <<<"$receipt")"
+  '[.logs[] | select((.address | ascii_downcase) == $token and (.topics[0] | ascii_downcase) == $topic)]' <<<"$receipt")"
 [ "$(jq length <<<"$matches")" = 1 ] || fail "expected exactly one QUSDC Transfer log, found $(jq length <<<"$matches")"
 to="0x$(jq -r '.[0].topics[2]' <<<"$matches" | tail -c 41)"
 value="$(cast to-dec "$(jq -r '.[0].data' <<<"$matches")")"
 [ "$(lower "$to")" = "$(lower "$recipient")" ] || fail "Transfer went to $to, not $recipient"
 [ "$value" = "$units" ] || fail "Transfer value is $value, expected $units"
+balance="$(cast call --rpc-url "$rpc" "$token" "balanceOf(address)(uint256)" "$recipient" | number)"
 [ "$balance" = "$units" ] || fail "recipient balance is $balance, expected $units"
 
 now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
