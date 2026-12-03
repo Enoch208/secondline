@@ -43,10 +43,25 @@ abstract contract SecondlineSettlementV3 is SecondlineMigrationV3 {
         _settle(orderId, order, id, providerAmount, resolutionHash);
     }
 
-    function resolveMutually(Settlement calldata settlement, bytes calldata providerSig) external nonReentrant {
+    function settleStalledDispute(uint256 orderId, uint16 id) external nonReentrant {
+        Order storage order = _activeOrder(orderId);
+        Milestone storage milestone = _milestone(orderId, order, id);
+        if (msg.sender != order.customer && msg.sender != milestone.assignee) revert NotDisputeParty(msg.sender);
+        if (milestone.status != MilestoneStatus.Disputed) revert MilestoneNotDisputed(id);
+        uint256 cutoff = uint256(milestone.disputedAt) + resolutionPeriod;
+        if (block.timestamp < cutoff) revert ResolutionWindowOpen(id, cutoff);
+        emit DisputeTimedOut(orderId, id);
+        _settle(orderId, order, id, milestone.amount / 2, bytes32(0));
+    }
+
+    function resolveMutually(Settlement calldata settlement, bytes calldata counterpartySig) external nonReentrant {
         Order storage order = _activeOrder(settlement.orderId);
-        _requireCustomer(order);
-        Milestone storage milestone = _disputedMilestone(settlement.orderId, order, settlement.milestoneId);
+        Milestone storage milestone = _milestone(settlement.orderId, order, settlement.milestoneId);
+        address signer;
+        if (msg.sender == order.customer) signer = milestone.assignee;
+        else if (msg.sender == milestone.assignee) signer = order.customer;
+        else revert NotDisputeParty(msg.sender);
+        if (milestone.status != MilestoneStatus.Disputed) revert MilestoneNotDisputed(settlement.milestoneId);
         if (settlement.version != milestone.version) {
             revert StaleVersion(settlement.milestoneId, settlement.version, milestone.version);
         }
@@ -55,8 +70,8 @@ abstract contract SecondlineSettlementV3 is SecondlineMigrationV3 {
         if (settlement.providerAmount > milestone.amount) {
             revert ProviderAmountExceedsMilestone(settlement.providerAmount, milestone.amount);
         }
-        if (!_isValidSignature(milestone.assignee, settlementDigest(settlement), providerSig)) {
-            revert InvalidProviderSignature();
+        if (!_isValidSignature(signer, settlementDigest(settlement), counterpartySig)) {
+            revert InvalidCounterpartySignature();
         }
         _settle(settlement.orderId, order, settlement.milestoneId, settlement.providerAmount, settlement.resolutionHash);
     }

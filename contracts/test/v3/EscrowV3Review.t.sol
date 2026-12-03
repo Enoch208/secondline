@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {ISecondlineEscrowV3 as IEscrow} from "../../src/v3/ISecondlineEscrowV3.sol";
+import {ISecondlineEventsV3 as Events} from "../../src/v3/ISecondlineEventsV3.sol";
 import {ISecondlineErrorsV3 as Errors} from "../../src/v3/ISecondlineErrorsV3.sol";
 import {EscrowV3Fixture} from "./helpers/EscrowV3Fixture.sol";
 
@@ -25,7 +26,7 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         vm.warp(cutoff - 1);
         _submit(orderId, 0, providerA);
         IEscrow.Milestone memory milestone = _milestone(orderId, 0);
-        assertEq(uint8(milestone.status), uint8(IEscrow.MilestoneStatus.Submitted));
+        assertEq(uint8(milestone.status), uint8(Events.MilestoneStatus.Submitted));
         assertEq(milestone.submittedAt, cutoff - 1);
         assertEq(milestone.evidenceHash, EVIDENCE);
         vm.warp(uint256(_dueAt(1)) + GRACE);
@@ -57,7 +58,7 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         vm.expectRevert(abi.encodeWithSelector(Errors.ReviewWindowOpen.selector, 0, cutoff));
         escrow.claimUncontested(orderId, 0);
         _dispute(other, 0);
-        assertEq(uint8(_milestone(other, 0).status), uint8(IEscrow.MilestoneStatus.Disputed));
+        assertEq(uint8(_milestone(other, 0).status), uint8(Events.MilestoneStatus.Disputed));
     }
 
     function test_lateSubmissionReviewRunsFromSubmission() public {
@@ -74,6 +75,27 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         vm.prank(customer);
         vm.expectRevert(abi.encodeWithSelector(Errors.DisputeWindowClosed.selector, 0, cutoff));
         escrow.disputeMilestone(orderId, 0, keccak256("late"));
+    }
+
+    function test_lateSubmissionDisputableUntilCutoff() public {
+        uint256 orderId = _activeNative(_amounts(3 ether));
+        uint256 submittedAt = uint256(FIRST_DUE) + GRACE / 2;
+        vm.warp(submittedAt);
+        _submit(orderId, 0, providerA);
+        vm.warp(submittedAt + REVIEW - 1);
+        _dispute(orderId, 0);
+        assertEq(uint8(_milestone(orderId, 0).status), uint8(Events.MilestoneStatus.Disputed));
+    }
+
+    function test_lateSubmissionClaimableAtExactCutoff() public {
+        uint256 orderId = _activeNative(_amounts(3 ether));
+        uint256 submittedAt = uint256(FIRST_DUE) + GRACE / 2;
+        vm.warp(submittedAt);
+        _submit(orderId, 0, providerA);
+        vm.warp(submittedAt + REVIEW);
+        vm.prank(providerA);
+        escrow.claimUncontested(orderId, 0);
+        assertEq(_claimable(providerA), 3 ether);
     }
 
     function test_disputeClosesAtExactCutoff() public {
@@ -96,7 +118,7 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         vm.prank(providerA);
         escrow.claimUncontested(orderId, 0);
         assertEq(_claimable(providerA), 3 ether);
-        assertEq(uint8(_milestone(orderId, 0).status), uint8(IEscrow.MilestoneStatus.Settled));
+        assertEq(uint8(_milestone(orderId, 0).status), uint8(Events.MilestoneStatus.Settled));
         assertEq(uint8(_order(orderId).status), uint8(IEscrow.OrderStatus.Closed));
         _assertConserved(orderId);
     }
@@ -104,9 +126,9 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
     function test_disputeFreezesMilestone() public {
         uint256 orderId = _activeNative(_amounts(2 ether, 1 ether));
         _submit(orderId, 0, providerA);
-        vm.warp(block.timestamp + REVIEW - 1);
+        vm.warp(uint256(FIRST_DUE) + REVIEW - 1);
         _dispute(orderId, 0);
-        assertEq(uint8(_milestone(orderId, 0).status), uint8(IEscrow.MilestoneStatus.Disputed));
+        assertEq(uint8(_milestone(orderId, 0).status), uint8(Events.MilestoneStatus.Disputed));
         vm.warp(block.timestamp + 30 days);
         vm.prank(providerA);
         vm.expectRevert(abi.encodeWithSelector(Errors.MilestoneNotSubmitted.selector, 0));
@@ -133,7 +155,7 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         IEscrow.Milestone memory after_ = _milestone(orderId, 0);
         assertEq(after_.evidenceHash, settled.evidenceHash);
         assertEq(after_.submittedAt, settled.submittedAt);
-        assertEq(uint8(after_.status), uint8(IEscrow.MilestoneStatus.Settled));
+        assertEq(uint8(after_.status), uint8(Events.MilestoneStatus.Settled));
     }
 
     function test_revisionIncrementsOncePerMutation() public {

@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {SecondlineEscrowV3} from "../../../src/v3/SecondlineEscrowV3.sol";
 import {ISecondlineEscrowV3 as IEscrow} from "../../../src/v3/ISecondlineEscrowV3.sol";
+import {ISecondlineEventsV3 as Events} from "../../../src/v3/ISecondlineEventsV3.sol";
 import {MockToken} from "../../mocks/MockToken.sol";
 
 abstract contract EscrowV3Fixture is Test {
@@ -141,7 +142,7 @@ abstract contract EscrowV3Fixture is Test {
         uint16 terminal;
         for (uint16 id; id < order.milestoneCount; ++id) {
             IEscrow.Milestone memory milestone = _milestone(orderId, id);
-            if (uint8(milestone.status) <= uint8(IEscrow.MilestoneStatus.Disputed)) open += milestone.amount;
+            if (uint8(milestone.status) <= uint8(Events.MilestoneStatus.Disputed)) open += milestone.amount;
             else terminal += 1;
         }
         assertEq(order.remaining, open, "remaining equals open milestones");

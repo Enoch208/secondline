@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {SecondlineEscrowV3} from "../../../src/v3/SecondlineEscrowV3.sol";
 import {ISecondlineEscrowV3 as IEscrow} from "../../../src/v3/ISecondlineEscrowV3.sol";
+import {ISecondlineEventsV3 as Events} from "../../../src/v3/ISecondlineEventsV3.sol";
 import {MockToken} from "../../mocks/MockToken.sol";
 import {DigestsV3} from "../helpers/DigestsV3.sol";
 import {HandlerBaseV3} from "./HandlerBaseV3.sol";
@@ -60,7 +61,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
     function submit(uint256 orderSeed, uint256 idSeed) external {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Open) return;
+        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Open) return;
         if (block.timestamp >= _cutoff(milestone)) return;
         vm.prank(milestone.assignee);
         escrow.submitMilestone(orderId, id, keccak256(abi.encode(orderId, id, block.timestamp)));
@@ -69,7 +70,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
     function approve(uint256 orderSeed, uint256 idSeed) external {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Submitted) return;
+        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Submitted) return;
         vm.prank(customer);
         escrow.approveMilestone(orderId, id);
         _terminal(orderId, id);
@@ -78,7 +79,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
     function dispute(uint256 orderSeed, uint256 idSeed) external {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Submitted) return;
+        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Submitted) return;
         if (block.timestamp >= _reviewEnd(milestone)) return;
         vm.prank(customer);
         escrow.disputeMilestone(orderId, id, keccak256("reason"));
@@ -87,7 +88,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
     function claim(uint256 orderSeed, uint256 idSeed) external {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Submitted) return;
+        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Submitted) return;
         uint256 cutoff = _reviewEnd(milestone);
         if (block.timestamp < cutoff) vm.warp(cutoff);
         vm.prank(milestone.assignee);
@@ -98,7 +99,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
     function resolve(uint256 orderSeed, uint256 idSeed, uint256 splitSeed, bool mutual) external {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Disputed) return;
+        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Disputed) return;
         uint256 providerAmount = bound(splitSeed, 0, milestone.amount);
         if (mutual) {
             IEscrow.Settlement memory value = IEscrow.Settlement(
@@ -123,7 +124,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
     function refund(uint256 orderSeed, uint256 idSeed, bool consented) external {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Open) return;
+        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Open) return;
         bytes memory consent;
         uint64 expiry = uint64(block.timestamp + 1 hours);
         if (consented) {
@@ -141,7 +142,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
     function migrate(uint256 orderSeed, uint256 idSeed, uint256 amountSeed, uint256 replacementSeed) external {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
             _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != IEscrow.MilestoneStatus.Open) return;
+        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Open) return;
         IEscrow.MigrationItem[] memory items = new IEscrow.MigrationItem[](1);
         uint64 newDueAt = uint64(block.timestamp + 3 days);
         items[0] = IEscrow.MigrationItem(

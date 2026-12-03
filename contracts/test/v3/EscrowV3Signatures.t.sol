@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {ISecondlineEscrowV3 as IEscrow} from "../../src/v3/ISecondlineEscrowV3.sol";
+import {ISecondlineEventsV3 as Events} from "../../src/v3/ISecondlineEventsV3.sol";
 import {ISecondlineErrorsV3 as Errors} from "../../src/v3/ISecondlineErrorsV3.sol";
 import {DigestsV3} from "./helpers/DigestsV3.sol";
 import {SigningV3Fixture} from "./helpers/SigningV3Fixture.sol";
@@ -19,7 +20,7 @@ contract EscrowV3SignaturesTest is SigningV3Fixture {
         assertEq(_milestone(orderId, 0).assignee, providerC);
         assertEq(_milestone(orderId, 0).version, 2);
         assertEq(_milestone(orderId, 1).version, 2);
-        assertEq(uint8(_milestone(orderId, 1).status), uint8(IEscrow.MilestoneStatus.Submitted));
+        assertEq(uint8(_milestone(orderId, 1).status), uint8(Events.MilestoneStatus.Submitted));
     }
 
     function test_quoteGoesStaleWhenItsMilestoneChanges() public {
@@ -91,7 +92,7 @@ contract EscrowV3SignaturesTest is SigningV3Fixture {
         escrow.resolveMutually(stale, staleSig);
         stale.version = 3;
         vm.prank(customer);
-        vm.expectRevert(Errors.InvalidProviderSignature.selector);
+        vm.expectRevert(Errors.InvalidCounterpartySignature.selector);
         escrow.resolveMutually(stale, staleSig);
         IEscrow.Settlement memory settlement = _settlement(orderId, 0, 4 ether);
         bytes memory signature = _signSettlement(settlement, providerAKey);

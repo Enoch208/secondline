@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {ISecondlineEscrowV3 as IEscrow} from "../../src/v3/ISecondlineEscrowV3.sol";
+import {ISecondlineEventsV3 as Events} from "../../src/v3/ISecondlineEventsV3.sol";
 import {ISecondlineErrorsV3 as Errors} from "../../src/v3/ISecondlineErrorsV3.sol";
 import {SigningV3Fixture} from "./helpers/SigningV3Fixture.sol";
 
@@ -15,8 +16,8 @@ contract EscrowV3DisputeTest is SigningV3Fixture {
     function test_resolverSplitAllocatesBothSides() public {
         uint256 orderId = _disputed(10 ether);
         vm.expectEmit(address(escrow));
-        emit IEscrow.MilestoneSettled(
-            orderId, 0, providerA, 7 ether, 3 ether, IEscrow.MilestoneStatus.SplitSettled, keccak256("ruling"), 4
+        emit Events.MilestoneSettled(
+            orderId, 0, providerA, 7 ether, 3 ether, Events.MilestoneStatus.SplitSettled, keccak256("ruling"), 4
         );
         vm.prank(resolver);
         escrow.resolveDispute(orderId, 0, 7 ether, keccak256("ruling"));
@@ -36,8 +37,8 @@ contract EscrowV3DisputeTest is SigningV3Fixture {
         escrow.resolveDispute(orderId, 0, 0, bytes32(0));
         escrow.resolveDispute(orderId, 1, 1 ether, bytes32(0));
         vm.stopPrank();
-        assertEq(uint8(_milestone(orderId, 0).status), uint8(IEscrow.MilestoneStatus.Refunded));
-        assertEq(uint8(_milestone(orderId, 1).status), uint8(IEscrow.MilestoneStatus.Settled));
+        assertEq(uint8(_milestone(orderId, 0).status), uint8(Events.MilestoneStatus.Refunded));
+        assertEq(uint8(_milestone(orderId, 1).status), uint8(Events.MilestoneStatus.Settled));
         assertEq(uint8(_order(orderId).status), uint8(IEscrow.OrderStatus.Closed));
         _assertConserved(orderId);
     }
@@ -79,13 +80,13 @@ contract EscrowV3DisputeTest is SigningV3Fixture {
         IEscrow.Settlement memory settlement = _settlement(orderId, 0, 4 ether);
         bytes memory signature = _signSettlement(settlement, providerAKey);
         vm.prank(stranger);
-        vm.expectRevert(abi.encodeWithSelector(Errors.NotCustomer.selector, stranger));
+        vm.expectRevert(abi.encodeWithSelector(Errors.NotDisputeParty.selector, stranger));
         escrow.resolveMutually(settlement, signature);
         vm.prank(customer);
         escrow.resolveMutually(settlement, signature);
         assertEq(_claimable(providerA), 4 ether);
         assertEq(_claimable(customer), 6 ether);
-        assertEq(uint8(_milestone(orderId, 0).status), uint8(IEscrow.MilestoneStatus.SplitSettled));
+        assertEq(uint8(_milestone(orderId, 0).status), uint8(Events.MilestoneStatus.SplitSettled));
         vm.prank(customer);
         vm.expectRevert(abi.encodeWithSelector(Errors.MilestoneNotDisputed.selector, 0));
         escrow.resolveMutually(settlement, signature);
@@ -96,15 +97,15 @@ contract EscrowV3DisputeTest is SigningV3Fixture {
         uint256 orderId = _disputed(10 ether);
         IEscrow.Settlement memory settlement = _settlement(orderId, 0, 4 ether);
         _expectMutualRevert(
-            settlement, _signSettlement(settlement, providerBKey), Errors.InvalidProviderSignature.selector
+            settlement, _signSettlement(settlement, providerBKey), Errors.InvalidCounterpartySignature.selector
         );
         _expectMutualRevert(
-            settlement, _signSettlement(settlement, customerKey), Errors.InvalidProviderSignature.selector
+            settlement, _signSettlement(settlement, customerKey), Errors.InvalidCounterpartySignature.selector
         );
         IEscrow.Settlement memory tampered = settlement;
         bytes memory signature = _signSettlement(settlement, providerAKey);
         tampered.resolutionHash = keccak256("tampered");
-        _expectMutualRevert(tampered, signature, Errors.InvalidProviderSignature.selector);
+        _expectMutualRevert(tampered, signature, Errors.InvalidCounterpartySignature.selector);
         settlement = _settlement(orderId, 0, 4 ether);
         settlement.version -= 1;
         _expectMutualRevert(settlement, _signSettlement(settlement, providerAKey), Errors.StaleVersion.selector);

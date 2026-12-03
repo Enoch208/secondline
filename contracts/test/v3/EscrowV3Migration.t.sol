@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {ISecondlineEscrowV3 as IEscrow} from "../../src/v3/ISecondlineEscrowV3.sol";
+import {ISecondlineEventsV3 as Events} from "../../src/v3/ISecondlineEventsV3.sol";
 import {ISecondlineErrorsV3 as Errors} from "../../src/v3/ISecondlineErrorsV3.sol";
 import {SigningV3Fixture} from "./helpers/SigningV3Fixture.sol";
 
@@ -15,11 +16,11 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
         IEscrow.MigrationItem[] memory items = _items(_item(orderId, 1, 50 ether, uint64(block.timestamp + 7 days)));
         IEscrow.Migration memory offer = _offer(orderId, providerA, providerB, items);
         vm.expectEmit(address(escrow));
-        emit IEscrow.MilestoneReassigned(
+        emit Events.MilestoneReassigned(
             orderId, providerA, providerB, 1, 60 ether, 50 ether, _dueAt(1), uint64(block.timestamp + 7 days), HANDOFF
         );
         vm.expectEmit(address(escrow));
-        emit IEscrow.OrderMigrated(orderId, providerA, providerB, _migrationDigest(offer), HANDOFF, 10 ether, true, 4);
+        emit Events.OrderMigrated(orderId, providerA, providerB, _migrationDigest(offer), HANDOFF, 10 ether, true, 4);
         _execute(offer, providerBKey, 0);
         _submit(orderId, 1, providerB);
         vm.prank(customer);
@@ -43,7 +44,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
             _items(_item(orderId, 0, 8 ether, _dueAt(0) + 1 days), _item(orderId, 1, 20 ether, _dueAt(1)));
         IEscrow.Migration memory offer = _offer(orderId, providerA, providerB, items);
         vm.expectEmit(address(escrow));
-        emit IEscrow.OrderMigrated(orderId, providerA, providerB, _migrationDigest(offer), HANDOFF, 2 ether, false, 2);
+        emit Events.OrderMigrated(orderId, providerA, providerB, _migrationDigest(offer), HANDOFF, 2 ether, false, 2);
         _execute(offer, providerBKey, providerAKey);
         IEscrow.Milestone memory first = _milestone(orderId, 0);
         assertEq(first.assignee, providerB);

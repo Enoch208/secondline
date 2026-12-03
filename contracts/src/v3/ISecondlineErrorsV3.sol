@@ -19,6 +19,7 @@ interface ISecondlineErrorsV3 {
     error NotOriginalProvider(address caller);
     error NotAssignee(address caller);
     error NotResolver(address caller);
+    error NotDisputeParty(address caller);
     error OrderNotPendingAcceptance(uint256 orderId);
     error OrderNotActive(uint256 orderId);
     error AcceptanceExpired(uint64 acceptBy);
@@ -29,6 +30,7 @@ interface ISecondlineErrorsV3 {
     error SubmissionWindowClosed(uint16 id, uint256 cutoff);
     error DisputeWindowClosed(uint16 id, uint256 cutoff);
     error ReviewWindowOpen(uint16 id, uint256 cutoff);
+    error ResolutionWindowOpen(uint16 id, uint256 cutoff);
     error ProviderAmountExceedsMilestone(uint256 providerAmount, uint256 amount);
     error StaleVersion(uint16 id, uint64 supplied, uint64 current);
     error SignatureExpired(uint64 expiry);
@@ -45,7 +47,7 @@ interface ISecondlineErrorsV3 {
     error InvalidReplacementSignature();
     error InvalidOutgoingSignature();
     error InvalidRefundConsent();
-    error InvalidProviderSignature();
+    error InvalidCounterpartySignature();
     error NothingToWithdraw();
     error NativeTransferFailed();
 }

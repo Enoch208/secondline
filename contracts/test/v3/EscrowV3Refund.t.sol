@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {ISecondlineEscrowV3 as IEscrow} from "../../src/v3/ISecondlineEscrowV3.sol";
+import {ISecondlineEventsV3 as Events} from "../../src/v3/ISecondlineEventsV3.sol";
 import {ISecondlineErrorsV3 as Errors} from "../../src/v3/ISecondlineErrorsV3.sol";
 import {SigningV3Fixture} from "./helpers/SigningV3Fixture.sol";
 
@@ -11,11 +12,11 @@ contract EscrowV3RefundTest is SigningV3Fixture {
         vm.warp(uint256(_dueAt(0)) + GRACE);
         uint64 revision = _order(orderId).revision;
         vm.expectEmit(address(escrow));
-        emit IEscrow.MilestoneRefunded(orderId, 0, 4 ether, revision + 1);
+        emit Events.MilestoneRefunded(orderId, 0, 4 ether, revision + 1);
         vm.prank(customer);
         escrow.refundOpen(orderId, 0, 1, 0, "");
         assertEq(_claimable(customer), 4 ether);
-        assertEq(uint8(_milestone(orderId, 0).status), uint8(IEscrow.MilestoneStatus.Refunded));
+        assertEq(uint8(_milestone(orderId, 0).status), uint8(Events.MilestoneStatus.Refunded));
         assertEq(uint8(_order(orderId).status), uint8(IEscrow.OrderStatus.Active));
         _assertConserved(orderId);
     }
