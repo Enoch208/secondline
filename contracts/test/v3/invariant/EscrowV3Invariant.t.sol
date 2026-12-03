@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {Test} from "forge-std/Test.sol";
+import {Test, console} from "forge-std/Test.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {SecondlineEscrowV3} from "../../../src/v3/SecondlineEscrowV3.sol";
 import {ISecondlineEscrowV3 as IEscrow} from "../../../src/v3/ISecondlineEscrowV3.sol";
@@ -26,25 +26,60 @@ contract EscrowV3InvariantTest is StdInvariant, Test {
         handler = new EscrowV3Handler(escrow, token, customer, customerKey, resolver);
         vm.prank(customer);
         token.approve(address(escrow), type(uint256).max);
-        bytes4[] memory selectors = new bytes4[](16);
+        bytes4[] memory selectors = new bytes4[](24);
         selectors[0] = EscrowV3HandlerActions.create.selector;
         selectors[1] = EscrowV3HandlerActions.accept.selector;
         selectors[2] = EscrowV3HandlerActions.cancel.selector;
         selectors[3] = EscrowV3HandlerActions.submit.selector;
-        selectors[4] = EscrowV3HandlerActions.approve.selector;
-        selectors[5] = EscrowV3HandlerActions.dispute.selector;
-        selectors[6] = EscrowV3HandlerActions.claim.selector;
-        selectors[7] = EscrowV3Handler.resolve.selector;
-        selectors[8] = EscrowV3Handler.settleStalled.selector;
-        selectors[9] = EscrowV3Handler.mutualByCustomer.selector;
-        selectors[10] = EscrowV3Handler.mutualByAssignee.selector;
-        selectors[11] = EscrowV3HandlerActions.refund.selector;
-        selectors[12] = EscrowV3HandlerActions.migrate.selector;
-        selectors[13] = EscrowV3Handler.withdraw.selector;
-        selectors[14] = EscrowV3Handler.withdrawTo.selector;
-        selectors[15] = EscrowV3HandlerActions.warp.selector;
+        selectors[4] = EscrowV3HandlerActions.submit.selector;
+        selectors[5] = EscrowV3HandlerActions.approve.selector;
+        selectors[6] = EscrowV3HandlerActions.dispute.selector;
+        selectors[7] = EscrowV3HandlerActions.dispute.selector;
+        selectors[8] = EscrowV3HandlerActions.dispute.selector;
+        selectors[9] = EscrowV3HandlerActions.claim.selector;
+        selectors[10] = EscrowV3Handler.resolve.selector;
+        selectors[11] = EscrowV3Handler.resolve.selector;
+        selectors[12] = EscrowV3Handler.settleStalled.selector;
+        selectors[13] = EscrowV3Handler.settleStalled.selector;
+        selectors[14] = EscrowV3Handler.mutualByCustomer.selector;
+        selectors[15] = EscrowV3Handler.mutualByCustomer.selector;
+        selectors[16] = EscrowV3Handler.mutualByAssignee.selector;
+        selectors[17] = EscrowV3Handler.mutualByAssignee.selector;
+        selectors[18] = EscrowV3HandlerActions.refund.selector;
+        selectors[19] = EscrowV3HandlerActions.migrate.selector;
+        selectors[20] = EscrowV3HandlerActions.migrate.selector;
+        selectors[21] = EscrowV3Handler.withdraw.selector;
+        selectors[22] = EscrowV3Handler.withdrawTo.selector;
+        selectors[23] = EscrowV3HandlerActions.warp.selector;
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
         targetContract(address(handler));
+    }
+
+    function afterInvariant() public {
+        string[18] memory paths = [
+            "create",
+            "accept",
+            "cancel",
+            "submit",
+            "approve",
+            "dispute",
+            "claim",
+            "resolve",
+            "settleStalled",
+            "mutualByCustomer",
+            "mutualByAssignee",
+            "refund",
+            "migrate",
+            "withdraw",
+            "withdrawTo",
+            "withdrawTo_sink_token",
+            "withdrawTo_sink_native",
+            "warp"
+        ];
+        for (uint256 i; i < paths.length; ++i) {
+            string memory key = string.concat("SECONDLINE_HIT_", paths[i]);
+            console.log(paths[i], vm.envOr(key, uint256(0)), vm.envOr(string.concat(key, "_migrated"), uint256(0)));
+        }
     }
 
     function invariant_orderFundsConserved() public view {

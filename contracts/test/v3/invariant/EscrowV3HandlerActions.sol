@@ -6,11 +6,11 @@ import {ISecondlineEscrowV3 as IEscrow} from "../../../src/v3/ISecondlineEscrowV
 import {ISecondlineEventsV3 as Events} from "../../../src/v3/ISecondlineEventsV3.sol";
 import {MockToken} from "../../mocks/MockToken.sol";
 import {DigestsV3} from "../helpers/DigestsV3.sol";
-import {HandlerBaseV3} from "./HandlerBaseV3.sol";
+import {HandlerPicksV3} from "./HandlerPicksV3.sol";
 
-abstract contract EscrowV3HandlerActions is HandlerBaseV3 {
+abstract contract EscrowV3HandlerActions is HandlerPicksV3 {
     constructor(SecondlineEscrowV3 target, MockToken asset, address payer, uint256 payerKey, address arbiter)
-        HandlerBaseV3(target, asset, payer, payerKey, arbiter)
+        HandlerPicksV3(target, asset, payer, payerKey, arbiter)
     {}
 
     function create(uint256 countSeed, uint256 amountSeed, uint256 providerSeed, uint256 assetSeed) external observed {
@@ -22,14 +22,14 @@ abstract contract EscrowV3HandlerActions is HandlerBaseV3 {
         input.provider = providers[providerSeed % 3];
         input.resolver = resolver;
         input.asset = asset;
-        input.acceptBy = uint64(block.timestamp + 1 days);
+        input.acceptBy = uint64(block.timestamp + 3 days);
         input.termsHash = TERMS;
         input.milestones = new IEscrow.MilestoneInput[](count);
         uint256 total;
         for (uint256 i; i < count; ++i) {
             uint256 amount = bound(uint256(keccak256(abi.encode(amountSeed, i))), 1, 50 * unit);
             input.milestones[i] =
-                IEscrow.MilestoneInput(amount, uint64(block.timestamp + 2 days + i * 3 days), bytes32(i + 1));
+                IEscrow.MilestoneInput(amount, uint64(block.timestamp + 4 days + i * 3 days), bytes32(i + 1));
             total += amount;
         }
         if (useToken) token.mint(customer, total);
@@ -38,69 +38,76 @@ abstract contract EscrowV3HandlerActions is HandlerBaseV3 {
         uint256 orderId = escrow.createOrder{value: useToken ? 0 : total}(input);
         orderIds.push(orderId);
         ghostFunded[asset] += total;
+        _bump("create");
     }
 
     function accept(uint256 orderSeed) external observed {
-        (bool found, uint256 orderId,, IEscrow.Order memory order,) = _pick(orderSeed, 0);
-        if (!found || order.status != IEscrow.OrderStatus.PendingAcceptance || block.timestamp >= order.acceptBy) {
-            return;
-        }
+        (bool found, uint256 orderId, IEscrow.Order memory order) = _findPending(orderSeed);
+        if (!found) return;
         vm.prank(order.originalProvider);
         escrow.acceptOrder(orderId);
+        _bump("accept");
     }
 
     function cancel(uint256 orderSeed) external observed {
-        (bool found, uint256 orderId,, IEscrow.Order memory order,) = _pick(orderSeed, 0);
-        if (!found || order.status != IEscrow.OrderStatus.PendingAcceptance) return;
+        if (orderSeed % 4 != 0) return;
+        (bool found, uint256 orderId, IEscrow.Order memory order) = _findPending(orderSeed / 4);
+        if (!found) return;
         vm.prank(customer);
         escrow.cancelUnaccepted(orderId);
         for (uint16 id; id < order.milestoneCount; ++id) {
             _terminal(orderId, id);
         }
+        _bump("cancel");
     }
 
     function submit(uint256 orderSeed, uint256 idSeed) external observed {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
-            _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Open) return;
-        if (block.timestamp >= _cutoff(milestone)) return;
+            _find(orderSeed, idSeed, Events.MilestoneStatus.Open, Window.BeforeCutoff);
+        if (!found) return;
         vm.prank(milestone.assignee);
         escrow.submitMilestone(orderId, id, keccak256(abi.encode(orderId, id, block.timestamp)));
+        _hit("submit", order, milestone.assignee);
     }
 
     function approve(uint256 orderSeed, uint256 idSeed) external observed {
+        if (_skip(orderSeed, idSeed, 8)) return;
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
-            _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Submitted) return;
+            _find(orderSeed, idSeed, Events.MilestoneStatus.Submitted, Window.Any);
+        if (!found) return;
         vm.prank(customer);
         escrow.approveMilestone(orderId, id);
         _terminal(orderId, id);
+        _hit("approve", order, milestone.assignee);
     }
 
     function dispute(uint256 orderSeed, uint256 idSeed) external observed {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
-            _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Submitted) return;
-        if (block.timestamp >= _reviewEnd(milestone)) return;
+            _find(orderSeed, idSeed, Events.MilestoneStatus.Submitted, Window.BeforeReviewEnd);
+        if (!found) return;
         vm.prank(customer);
         escrow.disputeMilestone(orderId, id, keccak256("reason"));
+        _hit("dispute", order, milestone.assignee);
     }
 
     function claim(uint256 orderSeed, uint256 idSeed) external observed {
+        if (_skip(orderSeed, idSeed, 8)) return;
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
-            _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Submitted) return;
+            _find(orderSeed, idSeed, Events.MilestoneStatus.Submitted, Window.Any);
+        if (!found) return;
         uint256 cutoff = _reviewEnd(milestone);
         if (block.timestamp < cutoff) vm.warp(cutoff);
         vm.prank(milestone.assignee);
         escrow.claimUncontested(orderId, id);
         _terminal(orderId, id);
+        _hit("claim", order, milestone.assignee);
     }
 
     function refund(uint256 orderSeed, uint256 idSeed, bool consented) external observed {
+        if (_skip(orderSeed, idSeed, 3)) return;
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
-            _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Open) return;
+            _find(orderSeed, idSeed, Events.MilestoneStatus.Open, Window.Any);
+        if (!found) return;
         bytes memory consent;
         uint64 expiry = uint64(block.timestamp + 1 hours);
         if (consented) {
@@ -113,12 +120,13 @@ abstract contract EscrowV3HandlerActions is HandlerBaseV3 {
         vm.prank(customer);
         escrow.refundOpen(orderId, id, milestone.version, expiry, consent);
         _terminal(orderId, id);
+        _hit("refund", order, milestone.assignee);
     }
 
     function migrate(uint256 orderSeed, uint256 idSeed, uint256 amountSeed, uint256 replacementSeed) external observed {
         (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone) =
-            _pick(orderSeed, idSeed);
-        if (!found || !_isActive(order) || milestone.status != Events.MilestoneStatus.Open) return;
+            _find(orderSeed, idSeed, Events.MilestoneStatus.Open, Window.Any);
+        if (!found) return;
         IEscrow.MigrationItem[] memory items = new IEscrow.MigrationItem[](1);
         uint64 newDueAt = uint64(block.timestamp + 3 days);
         items[0] = IEscrow.MigrationItem(
@@ -140,9 +148,10 @@ abstract contract EscrowV3HandlerActions is HandlerBaseV3 {
         vm.prank(customer);
         escrow.migrate(offer, replacementSig, outgoingSig);
         migrations += 1;
+        _hit("migrate", order, milestone.assignee);
     }
 
     function warp(uint256 secondsSeed) external observed {
-        vm.warp(block.timestamp + bound(secondsSeed, 0, 4 days));
+        vm.warp(block.timestamp + bound(secondsSeed, 0, 1 days));
     }
 }

@@ -54,19 +54,6 @@ abstract contract HandlerBaseV3 is CommonBase, StdUtils {
         return providers[index];
     }
 
-    function _pick(uint256 orderSeed, uint256 idSeed)
-        internal
-        view
-        returns (bool found, uint256 orderId, uint16 id, IEscrow.Order memory order, IEscrow.Milestone memory milestone)
-    {
-        if (orderIds.length == 0) return (false, 0, 0, order, milestone);
-        orderId = orderIds[orderSeed % orderIds.length];
-        order = escrow.getOrder(orderId);
-        id = uint16(idSeed % order.milestoneCount);
-        milestone = escrow.getMilestone(orderId, id);
-        found = true;
-    }
-
     function _isActive(IEscrow.Order memory order) internal pure returns (bool) {
         return order.status == IEscrow.OrderStatus.Active;
     }
