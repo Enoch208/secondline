@@ -5,6 +5,7 @@ export * from "./chains";
 export * from "./manifest";
 export * from "./terms";
 export * from "./typed-data";
+export * from "./typed-data-v3";
 export * from "./terms-package";
 export * from "./evidence";
 export * from "./quote";
