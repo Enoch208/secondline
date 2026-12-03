@@ -54,7 +54,9 @@ jobs:
       - name: Build
         run: forge build --sizes
       - name: Test, including fuzz and invariants
-        run: forge test -vv
+        run: forge test -vv --no-match-path 'test/Deploy.t.sol'
+      - name: Test the v2 deploy script on one thread
+        run: forge test -vv -j 1 --match-path 'test/Deploy.t.sol'
 
   local-chain:
     runs-on: ubuntu-latest
