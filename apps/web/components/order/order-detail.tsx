@@ -15,6 +15,7 @@ import { orderActions } from "@/lib/actions";
 import { deployments } from "@/lib/deployment";
 import { useEscrowTarget } from "@/lib/escrow-context";
 import { roleOf } from "@/lib/order-model";
+import { handoffPath } from "@/lib/routes";
 import { useClock } from "@/lib/use-periods";
 import { useOrder } from "@/lib/use-order";
 
@@ -62,7 +63,7 @@ export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
             <OrderChip status={order.status} />
             {role === "customer" && order.status === "Active" ? (
               <OrvButton size="sm" variant="secondary" asChild>
-                <Link href={`/orders/${orderId}/handoff`}>Hand off work</Link>
+                <Link href={handoffPath(target.version, orderId)}>Hand off work</Link>
               </OrvButton>
             ) : null}
           </>

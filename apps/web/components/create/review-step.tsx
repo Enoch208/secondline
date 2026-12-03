@@ -15,6 +15,8 @@ import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
 import { escrowCalls } from "@/lib/escrow-calls";
 import { durationText } from "@/lib/duration";
+import { useEscrowTarget } from "@/lib/escrow-context";
+import { orderPath } from "@/lib/routes";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
 import type { Checked } from "./draft";
@@ -28,6 +30,7 @@ export function ReviewStep({ checked, symbol, decimals, reviewSeconds, graceSeco
   readonly graceSeconds: bigint;
 }) {
   const write = useEscrowWrite();
+  const target = useEscrowTarget();
   const [saved, setSaved] = useState(false);
   const [orderId, setOrderId] = useState<bigint | null>(null);
   const ready = checked.ready;
@@ -88,9 +91,9 @@ export function ReviewStep({ checked, symbol, decimals, reviewSeconds, graceSeco
           <OrvButton size="sm" disabled={blocked !== null || orderId !== null} pending={write.busy} onClick={() => void fund()}>
             Fund {formatAmount(checked.total, decimals, symbol)}
           </OrvButton>
-          {orderId === null ? null : (
+          {orderId === null || target === null ? null : (
             <OrvButton size="sm" variant="secondary" asChild>
-              <Link href={`/orders/${orderId}`}>Open order #{orderId.toString()}</Link>
+              <Link href={orderPath(target.version, orderId)}>Open order #{orderId.toString()}</Link>
             </OrvButton>
           )}
         </div>

@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { legacyOrderRedirects } from "./lib/legacy-routes";
+
 const localRpc = process.env.NEXT_PUBLIC_CHAIN_ID === "31337" ? " http://127.0.0.1:8545" : "";
 
 const contentSecurityPolicy = [
@@ -27,6 +29,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@secondline/protocol"],
   poweredByHeader: false,
+  async redirects() {
+    return legacyOrderRedirects();
+  },
   async headers() {
     return process.env.NODE_ENV === "production" ? [{ source: "/:path*", headers: securityHeaders }] : [];
   },

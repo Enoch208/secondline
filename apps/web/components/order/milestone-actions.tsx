@@ -9,8 +9,10 @@ import { OrvButton } from "@/components/orv";
 import { TxStatus } from "@/components/ui/tx-status";
 import type { MilestoneAction } from "@/lib/actions";
 import { checkedGas } from "@/lib/checked-gas";
+import { useEscrowTarget } from "@/lib/escrow-context";
 import { escrowCalls, v2Call } from "@/lib/escrow-calls";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { disputePath, handoffPath } from "@/lib/routes";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
 import { EvidenceForm, ReasonForm } from "./evidence-form";
@@ -27,6 +29,7 @@ export function MilestoneActions({ order, milestone, actions, contract, onDone }
   readonly onDone: () => void;
 }) {
   const write = useEscrowWrite();
+  const version = useEscrowTarget()?.version;
   const [form, setForm] = useState<"submit" | "dispute" | null>(null);
   const id = milestone.id;
 
@@ -68,29 +71,38 @@ export function MilestoneActions({ order, milestone, actions, contract, onDone }
     }
   }
 
+  function navHref(action: MilestoneAction): string | null {
+    if (version === undefined) return null;
+    if (action === "handoff") return handoffPath(version, order.id, id);
+    return action === "resolve" ? disputePath(version, order.id, id) : null;
+  }
+
   if (actions.length === 0) return <span className="t-micro text-orv-ink-2">No action for you</span>;
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
-        {actions.map((action) =>
-          action === "handoff" ? (
-            <OrvButton key={action} size="sm" variant="secondary" asChild>
-              <Link href={`/orders/${order.id}/handoff?m=${id}`}>Hand off</Link>
-            </OrvButton>
-          ) : action === "resolve" ? (
-            <OrvButton key={action} size="sm" variant="secondary" asChild>
-              <Link href={`/orders/${order.id}/dispute/${id}`}>Open dispute</Link>
-            </OrvButton>
-          ) : action === "submit" || action === "dispute" ? (
-            <OrvButton key={action} size="sm" variant={action === "submit" ? "primary" : "secondary"} onClick={() => setForm(form === action ? null : action)}>
-              {action === "submit" ? "Submit work" : "Dispute"}
-            </OrvButton>
-          ) : (
+        {actions.map((action) => {
+          if (action === "handoff" || action === "resolve") {
+            const href = navHref(action);
+            return href === null ? null : (
+              <OrvButton key={action} size="sm" variant="secondary" asChild>
+                <Link href={href}>{action === "handoff" ? "Hand off" : "Open dispute"}</Link>
+              </OrvButton>
+            );
+          }
+          if (action === "submit" || action === "dispute") {
+            return (
+              <OrvButton key={action} size="sm" variant={action === "submit" ? "primary" : "secondary"} onClick={() => setForm(form === action ? null : action)}>
+                {action === "submit" ? "Submit work" : "Dispute"}
+              </OrvButton>
+            );
+          }
+          return (
             <OrvButton key={action} size="sm" pending={write.busy} onClick={() => void simple(action)}>
               {LABEL[action]}
             </OrvButton>
-          ),
-        )}
+          );
+        })}
       </div>
       {form === "submit" ? <EvidenceForm orderId={order.id} milestoneId={id} contract={contract} pending={write.busy} onCommit={(hash) => void commit("submit", hash)} /> : null}
       {form === "dispute" ? <ReasonForm pending={write.busy} onCommit={(hash) => void commit("dispute", hash)} /> : null}

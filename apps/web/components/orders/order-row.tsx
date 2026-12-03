@@ -3,20 +3,26 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { Chip } from "@/components/orv";
+import { EscrowProvider } from "@/lib/escrow-context";
+import { orderPath, type OrderRef } from "@/lib/routes";
 import { useOrder } from "@/lib/use-order";
 
 import { amountText, OrderStatusText } from "./status";
 
-export function OrderRow({ orderId }: { readonly orderId: bigint }) {
-  const state = useOrder(orderId);
+function Row({ reference }: { readonly reference: OrderRef }) {
+  const state = useOrder(reference.id);
   const router = useRouter();
-  const href = `/orders/${orderId}`;
+  const href = orderPath(reference.version, reference.id);
   return (
     <tr className="cursor-pointer hover:bg-orv-ink-4" onClick={() => router.push(href)}>
       <td>
-        <Link href={href} className="font-mono font-medium text-foreground hover:underline">
-          #{orderId.toString()}
-        </Link>
+        <span className="inline-flex items-center gap-2">
+          <Link href={href} className="font-mono font-medium text-foreground hover:underline">
+            #{reference.id.toString()}
+          </Link>
+          <Chip>{reference.version}</Chip>
+        </span>
       </td>
       {state.status === "ready" ? (
         <>
@@ -30,5 +36,13 @@ export function OrderRow({ orderId }: { readonly orderId: bigint }) {
         <td colSpan={5} className="text-orv-ink-2">{state.status === "error" ? state.message : state.status === "missing" ? "Not found" : "Reading from chain…"}</td>
       )}
     </tr>
+  );
+}
+
+export function OrderRow({ reference }: { readonly reference: OrderRef }) {
+  return (
+    <EscrowProvider version={reference.version}>
+      <Row reference={reference} />
+    </EscrowProvider>
   );
 }
