@@ -1,6 +1,6 @@
 "use client";
 
-import { escrowCommonAbi, NATIVE_ASSET, PILOT_GRACE_SECONDS, PILOT_REVIEW_SECONDS } from "@secondline/protocol";
+import { escrowCommonAbi, escrowV3Abi, NATIVE_ASSET, PILOT_GRACE_SECONDS, PILOT_REVIEW_SECONDS } from "@secondline/protocol";
 import { useMemo, useState } from "react";
 import type { Address } from "viem";
 import { useConnection, useReadContract, useReadContracts } from "wagmi";
@@ -35,8 +35,16 @@ function useChainTerms(asset: Address) {
     query: { enabled: calls !== null },
   });
   const cap = useReadContract({ ...call, functionName: "capOf", args: [asset], query: { enabled: calls !== null } });
+  const v3 = calls?.versioned.version === "v3" ? calls.versioned.call : undefined;
+  const resolution = useReadContract({ address: v3?.address, abi: escrowV3Abi, chainId: v3?.chainId, functionName: "resolutionPeriod", query: { enabled: v3 !== undefined } });
   const [review, grace] = periods.data ?? [PILOT_REVIEW_SECONDS, PILOT_GRACE_SECONDS];
-  return { contract: calls?.common.address ?? null, cap: cap.data ?? null, review: BigInt(review), grace: BigInt(grace) };
+  return {
+    contract: calls?.common.address ?? null,
+    cap: cap.data ?? null,
+    review: BigInt(review),
+    grace: BigInt(grace),
+    resolution: resolution.data === undefined ? null : BigInt(resolution.data),
+  };
 }
 
 export function CreateOrder() {
@@ -74,7 +82,7 @@ export function CreateOrder() {
     <div className="flex flex-col gap-4">
       <Stepper step={step} onStep={setStep} reachable={stepClean(0) ? (stepClean(1) ? 2 : 1) : 0} />
       {step === 2 ? (
-        <ReviewStep checked={checked} asset={asset} reviewSeconds={terms.review} graceSeconds={terms.grace} />
+        <ReviewStep checked={checked} asset={asset} reviewSeconds={terms.review} graceSeconds={terms.grace} resolutionSeconds={terms.resolution} />
       ) : (
         <Card radius={12} className="flex flex-col gap-5 p-5">
           {step === 0 ? (

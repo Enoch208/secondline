@@ -5,17 +5,21 @@ import { TABLE, TBODY, THEAD_ROW } from "@/components/pages/PageHeader";
 import { Tile } from "@/components/pages/Tile";
 import { timeText } from "@/components/orders/status";
 import type { AssetInfo } from "@/lib/assets";
+import { fundingDisclosure } from "@/lib/disclosure";
 import { durationText } from "@/lib/duration";
+import { useEscrowTarget } from "@/lib/escrow-context";
 
 import type { Checked } from "./draft";
 import { FundingActions } from "./funding-actions";
 
-export function ReviewStep({ checked, asset, reviewSeconds, graceSeconds }: {
+export function ReviewStep({ checked, asset, reviewSeconds, graceSeconds, resolutionSeconds }: {
   readonly checked: Checked;
   readonly asset: AssetInfo;
   readonly reviewSeconds: bigint;
   readonly graceSeconds: bigint;
+  readonly resolutionSeconds: bigint | null;
 }) {
+  const target = useEscrowTarget();
   const ready = checked.ready;
   return (
     <div className="flex flex-col gap-4">
@@ -52,7 +56,7 @@ export function ReviewStep({ checked, asset, reviewSeconds, graceSeconds }: {
       <Card radius={12} className="flex flex-col gap-3 p-5">
         <p className="t-label">Before you fund</p>
         <p className="text-[13px] leading-[1.5] text-orv-ink-2">
-          Pilot software, not audited. Gas is paid separately in QIE. An unreachable resolver can lock a disputed milestone until you and the provider settle mutually. The terms file holds your private scope: share it with the provider directly, never publicly.
+          {fundingDisclosure(target?.version ?? "v2", resolutionSeconds)}
         </p>
         <FundingActions checked={checked} asset={asset} />
       </Card>
