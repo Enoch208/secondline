@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseAnyQuote, serializeAnyQuote } from "./any-quote";
 import type { OrderView } from "./order-model";
-import { draftProblem, quoteDraft, type DraftItem } from "./quote-draft";
+import { draftProblem, quoteDraft, quoteHours, quoteHoursError, type DraftItem } from "./quote-draft";
 
 const outgoing: Address = "0x00000000000000000000000000000000000000a1";
 const replacement: Address = "0x00000000000000000000000000000000000000b1";
@@ -62,5 +62,23 @@ describe("the replacement signs a quote in its escrow's own format", () => {
     expect(draftProblem("v3", raised)).toBe("A replacement cannot raise a milestone budget in v3.");
     expect(draftProblem("v3", items)).toBeNull();
     expect(draftProblem("v2", raised)).toBeNull();
+  });
+});
+
+describe("quoteHours", () => {
+  it("accepts whole hours from 1 to 168", () => {
+    expect(quoteHours("1")).toBe(1n);
+    expect(quoteHours(" 24 ")).toBe(24n);
+    expect(quoteHours("168")).toBe(168n);
+  });
+
+  it("rejects everything else without falling back", () => {
+    for (const input of ["", "  ", "0", "169", "-1", "1.5", "1e2", "0x10", "abc", "٣", "24h", "+5"]) {
+      expect(quoteHours(input)).toBeNull();
+    }
+  });
+
+  it("explains the range", () => {
+    expect(quoteHoursError).toBe("Enter whole hours from 1 to 168.");
   });
 });

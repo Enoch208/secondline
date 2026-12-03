@@ -1,6 +1,6 @@
 "use client";
 
-import { escrowCommonAbi, escrowV3Abi, NATIVE_ASSET, PILOT_GRACE_SECONDS, PILOT_REVIEW_SECONDS } from "@secondline/protocol";
+import { escrowCommonAbi, escrowV3Abi, NATIVE_ASSET } from "@secondline/protocol";
 import { useMemo, useState } from "react";
 import type { Address } from "viem";
 import { useConnection, useReadContract, useReadContracts } from "wagmi";
@@ -9,7 +9,7 @@ import { Card, OrvButton } from "@/components/orv";
 import { assetInfo } from "@/lib/assets";
 import { deployments } from "@/lib/deployment";
 import { useEscrowCalls, useEscrowTarget } from "@/lib/escrow-context";
-import { useTokenOption } from "@/lib/use-funding";
+import { useFundingBlocks, useTokenOption } from "@/lib/use-funding";
 
 import { AssetPicker } from "./asset-picker";
 import { checkDraft, initialDraft, type Draft } from "./draft";
@@ -37,12 +37,13 @@ function useChainTerms(asset: Address) {
   const cap = useReadContract({ ...call, functionName: "capOf", args: [asset], query: { enabled: calls !== null } });
   const v3 = calls?.versioned.version === "v3" ? calls.versioned.call : undefined;
   const resolution = useReadContract({ address: v3?.address, abi: escrowV3Abi, chainId: v3?.chainId, functionName: "resolutionPeriod", query: { enabled: v3 !== undefined } });
-  const [review, grace] = periods.data ?? [PILOT_REVIEW_SECONDS, PILOT_GRACE_SECONDS];
+  const resolutionRead = v3 === undefined || resolution.data !== undefined;
+  const data = resolutionRead ? periods.data : undefined;
   return {
     contract: calls?.common.address ?? null,
     cap: cap.data ?? null,
-    review: BigInt(review),
-    grace: BigInt(grace),
+    review: data === undefined ? null : BigInt(data[0]),
+    grace: data === undefined ? null : BigInt(data[1]),
     resolution: resolution.data === undefined ? null : BigInt(resolution.data),
   };
 }
@@ -57,6 +58,7 @@ export function CreateOrder() {
   const native = useMemo(() => assetInfo(chain, NATIVE_ASSET), [chain]);
   const asset = draft.asset === "token" && option.status === "ready" ? option.info : native;
   const terms = useChainTerms(asset.address);
+  const blocks = useFundingBlocks(native, option);
   const checked = useMemo(
     () =>
       checkDraft(draft, {
@@ -65,11 +67,12 @@ export function CreateOrder() {
         chainId: chain.id,
         reviewSeconds: terms.review,
         graceSeconds: terms.grace,
+        fundingBlock: draft.asset === "token" ? blocks.token : blocks.native,
         asset,
         cap: terms.cap,
         now: BigInt(Math.floor(Date.now() / 1000)),
       }),
-    [draft, connection.address, terms.contract, chain.id, terms.review, terms.grace, asset, terms.cap],
+    [draft, connection.address, terms.contract, chain.id, terms.review, terms.grace, blocks.native, blocks.token, draft.asset, asset, terms.cap],
   );
   const visible = Object.fromEntries(Object.entries(checked.errors).filter(([key]) => step < touched || STEP_FIELDS.slice(0, touched).some((f) => f(key))));
   const stepClean = (index: number) => !Object.keys(checked.errors).some((key) => STEP_FIELDS[index]?.(key) ?? false);
@@ -95,6 +98,7 @@ export function CreateOrder() {
                 selected={asset}
                 native={native}
                 cap={terms.cap}
+                blocks={blocks}
                 error={checked.errors.asset}
                 onChoose={(choice) => onChange({ asset: choice })}
               />

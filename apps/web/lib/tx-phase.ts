@@ -1,4 +1,4 @@
-import type { Hash, TransactionReceipt } from "viem";
+import type { Hash, ReplacementReason, TransactionReceipt } from "viem";
 
 import type { TxFailure } from "./tx-errors";
 
@@ -13,18 +13,21 @@ export type TxPhase =
   | { readonly kind: "unknown"; readonly hash: Hash; readonly message: string }
   | { readonly kind: "failed"; readonly failure: TxFailure };
 
-export type ReceiptWait = (onCancelled: () => void) => Promise<TransactionReceipt>;
+export type ReceiptWait = (onReplaced: (reason: ReplacementReason) => void) => Promise<TransactionReceipt>;
 
 export const unknownOutcomeMessage =
   "This transaction was sent, but its result could not be read. It may still confirm: open it in the explorer before trying again.";
 
+export const replacedMessage = "A different transaction replaced this one. Check your wallet's history before trying again.";
+
 export async function settleBroadcast(hash: Hash, wait: ReceiptWait): Promise<TxPhase> {
-  let cancelled = false;
+  const replacements: ReplacementReason[] = [];
   try {
-    const receipt = await wait(() => {
-      cancelled = true;
+    const receipt = await wait((reason) => {
+      replacements.push(reason);
     });
-    if (cancelled) return { kind: "cancelled", hash };
+    if (replacements.includes("cancelled")) return { kind: "cancelled", hash };
+    if (replacements.includes("replaced")) return { kind: "unknown", hash, message: replacedMessage };
     if (receipt.status === "success") return { kind: "confirmed", hash: receipt.transactionHash, receipt };
     return { kind: "reverted", hash: receipt.transactionHash };
   } catch (error) {

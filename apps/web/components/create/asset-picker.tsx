@@ -2,36 +2,39 @@ import { formatAmount } from "@secondline/protocol";
 
 import type { AssetInfo } from "@/lib/assets";
 import type { TokenOption } from "@/lib/funding";
+import type { FundingBlocks } from "@/lib/use-funding";
 
 import type { AssetChoice } from "./draft";
 
 type Tab = { readonly id: AssetChoice; readonly label: string; readonly disabled: boolean };
 
-function tokenTabs(option: TokenOption): Tab[] {
-  if (option.status === "ready") return [{ id: "token", label: option.info.symbol, disabled: false }];
+function tokenTabs(option: TokenOption, block: string | null): Tab[] {
+  if (option.status === "ready") return [{ id: "token", label: option.info.symbol, disabled: block !== null }];
   if (option.status === "reading") return [{ id: "token", label: `Checking ${option.symbol}…`, disabled: true }];
   if (option.status === "disabled" && option.symbol !== null) return [{ id: "token", label: option.symbol, disabled: true }];
   return [];
 }
 
-function notes(option: TokenOption, selected: AssetInfo, native: AssetInfo, cap: bigint | null): string[] {
+function notes(option: TokenOption, selected: AssetInfo, native: AssetInfo, cap: bigint | null, other: string | null): string[] {
   const capNote = cap === null ? [] : [`Per-order cap: ${formatAmount(cap, selected.decimals, selected.symbol)}.`];
-  if (option.status === "disabled") return [...capNote, option.reason];
-  if (selected.native) return capNote;
-  return [...capNote, `Before funding you approve the escrow for exactly the order total in ${selected.symbol}. Gas is paid in ${native.symbol}.`];
+  const pause = other === null ? [] : [other];
+  if (option.status === "disabled") return [...capNote, option.reason, ...pause];
+  if (selected.native) return [...capNote, ...pause];
+  return [...capNote, ...pause, `Before funding you approve the escrow for exactly the order total in ${selected.symbol}. Gas is paid in ${native.symbol}.`];
 }
 
-export function AssetPicker({ choice, option, selected, native, cap, error, onChoose }: {
+export function AssetPicker({ choice, option, selected, native, cap, blocks, error, onChoose }: {
   readonly choice: AssetChoice;
   readonly option: TokenOption;
   readonly selected: AssetInfo;
   readonly native: AssetInfo;
   readonly cap: bigint | null;
+  readonly blocks: FundingBlocks;
   readonly error: string | undefined;
   readonly onChoose: (choice: AssetChoice) => void;
 }) {
   if (option.status === "none") return null;
-  const tabs: Tab[] = [{ id: "native", label: native.symbol, disabled: false }, ...tokenTabs(option)];
+  const tabs: Tab[] = [{ id: "native", label: native.symbol, disabled: blocks.native !== null }, ...tokenTabs(option, blocks.token)];
   return (
     <div className="flex flex-col gap-1.5">
       <span className="t-label">Settlement asset</span>
@@ -52,7 +55,7 @@ export function AssetPicker({ choice, option, selected, native, cap, error, onCh
         ))}
       </div>
       {error === undefined ? null : <span role="alert" className="t-micro text-orv-danger">{error}</span>}
-      {notes(option, selected, native, cap).map((note) => (
+      {notes(option, selected, native, cap, selected.native ? blocks.token : blocks.native).map((note) => (
         <span key={note} className="t-micro text-orv-ink-2">{note}</span>
       ))}
     </div>

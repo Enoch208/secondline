@@ -11,6 +11,10 @@ export function fundingPlan({ native, allowance, total }: { readonly native: boo
   return allowance >= total ? "fund" : "approve";
 }
 
+export function largerAllowance(allowance: bigint | null, total: bigint): boolean {
+  return allowance !== null && allowance > total;
+}
+
 export type TokenOption =
   | { readonly status: "none" }
   | { readonly status: "reading"; readonly symbol: string }

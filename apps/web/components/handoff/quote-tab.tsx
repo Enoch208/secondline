@@ -13,10 +13,9 @@ import type { EscrowVersion } from "@/lib/deployment";
 import { downloadJson, localInput, toUnixSeconds } from "@/lib/download";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { packageProblems } from "@/lib/package-check";
-import { draftProblem, quoteDraft, type DraftItem } from "@/lib/quote-draft";
+import { draftProblem, quoteDraft, quoteHours, quoteHoursError, type DraftItem } from "@/lib/quote-draft";
 import { useAssetInfo } from "@/lib/use-asset-info";
 import { useWriteBlocker } from "@/lib/use-escrow-write";
-import { maxQuoteHours } from "@/lib/verify-quote";
 
 import { JsonImport } from "./json-import";
 
@@ -44,11 +43,11 @@ export function QuoteTab({ order, milestones, contract, chainId, version }: {
   const complete = selected.length > 0 && items.length === selected.length;
   const itemProblem = complete ? draftProblem(version, items) : null;
   const outgoing = selected[0]?.assignee;
-  const ready = manifest !== null && problems.length === 0 && itemProblem === null && acknowledged && outgoing !== undefined && complete && connection.address !== undefined && blocker === null;
+  const hours = quoteHours(expiryHours);
+  const ready = manifest !== null && problems.length === 0 && itemProblem === null && acknowledged && outgoing !== undefined && hours !== null && complete && connection.address !== undefined && blocker === null;
 
   async function signQuote() {
-    if (!ready || manifest === null || outgoing === undefined || connection.address === undefined) return;
-    const hours = BigInt(Math.max(1, Math.min(maxQuoteHours, Number(expiryHours) || 24)));
+    if (!ready || manifest === null || outgoing === undefined || hours === null || connection.address === undefined) return;
     const expiry = BigInt(Math.floor(Date.now() / 1000)) + hours * 3600n;
     const draft = quoteDraft({ version, chainId, contract }, order, { outgoing, replacement: connection.address, handoffHash: manifestHash(manifest), expiry }, items);
     if (draft === null) return;
@@ -78,8 +77,8 @@ export function QuoteTab({ order, milestones, contract, chainId, version }: {
               </Field>
             </div>
           ))}
-          <Field label="Quote valid for (hours)" hint={version === "v3" ? "Signatures stay usable until they expire or one of these milestones changes." : "Signatures stay usable until they expire or the order revision changes."}>
-            <TextInput value={expiryHours} inputMode="numeric" onChange={(e) => setExpiryHours(e.target.value)} className="w-28" />
+          <Field label="Quote valid for (hours)" error={hours === null ? quoteHoursError : undefined} hint={version === "v3" ? "Signatures stay usable until they expire or one of these milestones changes." : "Signatures stay usable until they expire or the order revision changes."}>
+            <TextInput value={expiryHours} inputMode="numeric" invalid={hours === null} onChange={(e) => setExpiryHours(e.target.value)} className="w-28" />
           </Field>
           <label className="flex items-start gap-3 text-[13px] leading-[1.5]">
             <input type="checkbox" className="mt-1" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />

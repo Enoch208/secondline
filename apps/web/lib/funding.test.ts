@@ -1,7 +1,7 @@
 import { qusdcMainnet } from "@secondline/protocol";
 import { describe, expect, it } from "vitest";
 
-import { allowanceAfterReceipt, fundingPlan, tokenOption } from "./funding";
+import { allowanceAfterReceipt, fundingPlan, largerAllowance, tokenOption } from "./funding";
 
 const total = 1_500_000n;
 const other = "0x1111111111111111111111111111111111111111";
@@ -107,5 +107,14 @@ describe("allowanceAfterReceipt", () => {
 
   it("falls back to the normal read when the block read fails", () => {
     expect(allowanceAfterReceipt({ latest: 0n, atReceipt: { value: null, failed: true } })).toEqual({ value: 0n, release: true });
+  });
+});
+
+describe("largerAllowance", () => {
+  it("is true only when an existing allowance exceeds the total", () => {
+    expect(largerAllowance(total + 1n, total)).toBe(true);
+    expect(largerAllowance(total, total)).toBe(false);
+    expect(largerAllowance(0n, total)).toBe(false);
+    expect(largerAllowance(null, total)).toBe(false);
   });
 });

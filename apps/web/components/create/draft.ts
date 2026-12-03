@@ -47,8 +47,9 @@ export type CheckContext = {
   readonly customer: Address | undefined;
   readonly contract: Address | null;
   readonly chainId: number;
-  readonly reviewSeconds: bigint;
-  readonly graceSeconds: bigint;
+  readonly reviewSeconds: bigint | null;
+  readonly graceSeconds: bigint | null;
+  readonly fundingBlock: string | null;
   readonly asset: AssetInfo;
   readonly cap: bigint | null;
   readonly now: bigint;
@@ -90,6 +91,8 @@ export function checkDraft(draft: Draft, context: CheckContext): Checked {
   const { asset } = context;
   const errors = participantErrors(draft, context.customer);
   if ((draft.asset === "native") !== asset.native) errors.asset = "The selected asset is not available on this escrow.";
+  else if (context.fundingBlock !== null) errors.asset = context.fundingBlock;
+  if (context.reviewSeconds === null || context.graceSeconds === null) errors.periods = "Reading the escrow's review and grace periods…";
   const acceptBy = toUnixSeconds(draft.acceptBy);
   if (acceptBy === null || acceptBy <= context.now) errors.acceptBy = "Pick an acceptance deadline in the future.";
   if (draft.milestones.length === 0 || draft.milestones.length > MAX_MILESTONES) errors.milestones = `Use 1 to ${MAX_MILESTONES} milestones.`;
@@ -110,7 +113,7 @@ export function checkDraft(draft: Draft, context: CheckContext): Checked {
   }
   if (context.customer === undefined) errors.wallet = "Connect the customer wallet.";
   if (context.contract === null) errors.contract = "The escrow is not deployed yet.";
-  if (Object.keys(errors).length > 0 || context.contract === null || context.customer === undefined || acceptBy === null) {
+  if (Object.keys(errors).length > 0 || context.contract === null || context.customer === undefined || acceptBy === null || context.reviewSeconds === null || context.graceSeconds === null) {
     return { errors, total, ready: null };
   }
   const committed = milestones.map((milestone, id) => ({ ...milestone, id, scopeHash: scopeHash(milestone.scope) }));

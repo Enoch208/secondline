@@ -4,6 +4,7 @@ import type { Address, Hex } from "viem";
 import type { AnyQuote, MigrationSigning } from "./any-quote";
 import type { EscrowVersion } from "./deployment";
 import type { OrderView } from "./order-model";
+import { maxQuoteHours } from "./verify-quote";
 
 export type DraftItem = MigrationItem & { readonly version: bigint | null };
 
@@ -49,4 +50,13 @@ export function quoteDraft(target: DraftTarget, order: OrderView, parties: Draft
     typedData: migrationV3TypedData(chainId, contract, migration),
     sign: (replacementSig) => ({ schema: 2, quote: { chainId, contract, migration, replacementSig, outgoingSig: null } }),
   };
+}
+
+export const quoteHoursError = `Enter whole hours from 1 to ${maxQuoteHours}.`;
+
+export function quoteHours(input: string): bigint | null {
+  const text = input.trim();
+  if (!/^[0-9]+$/.test(text) || text.length > 4) return null;
+  const hours = BigInt(text);
+  return hours >= 1n && hours <= BigInt(maxQuoteHours) ? hours : null;
 }

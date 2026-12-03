@@ -41,10 +41,38 @@ describe("a broadcast transaction is never reported as not sent", () => {
   });
 
   it("reports a transaction cancelled in the wallet as cancelled, not confirmed", async () => {
-    const phase = await settleBroadcast(sent, async (onCancelled) => {
-      onCancelled();
+    const phase = await settleBroadcast(sent, async (onReplaced) => {
+      onReplaced("cancelled");
       return receipt("success");
     });
     expect(phase).toEqual({ kind: "cancelled", hash: sent });
+  });
+
+  it("never confirms a transaction replaced by a different one", async () => {
+    const phase = await settleBroadcast(sent, async (onReplaced) => {
+      onReplaced("replaced");
+      return receipt("success");
+    });
+    expect(phase).toEqual({
+      kind: "unknown",
+      hash: sent,
+      message: "A different transaction replaced this one. Check your wallet's history before trying again.",
+    });
+  });
+
+  it("does not confirm a replacement that reverted either", async () => {
+    const phase = await settleBroadcast(sent, async (onReplaced) => {
+      onReplaced("replaced");
+      return receipt("reverted");
+    });
+    expect(phase.kind).toBe("unknown");
+  });
+
+  it("still confirms a repriced transaction, which is the same call", async () => {
+    const phase = await settleBroadcast(sent, async (onReplaced) => {
+      onReplaced("repriced");
+      return receipt("success");
+    });
+    expect(phase.kind).toBe("confirmed");
   });
 });

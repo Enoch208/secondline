@@ -32,7 +32,7 @@ function draft(amounts: readonly string[], asset: Draft["asset"]): Draft {
 }
 
 function context(asset: AssetInfo, cap: bigint | null): CheckContext {
-  return { customer, contract, chainId: qieMainnet.id, reviewSeconds: 172_800n, graceSeconds: 86_400n, asset, cap, now: 1_790_000_000n };
+  return { customer, contract, chainId: qieMainnet.id, reviewSeconds: 172_800n, graceSeconds: 86_400n, fundingBlock: null, asset, cap, now: 1_790_000_000n };
 }
 
 describe("checkDraft amounts", () => {
@@ -109,6 +109,27 @@ describe("checkDraft asset", () => {
   it("refuses a native draft checked against a token", () => {
     const checked = checkDraft(draft(["1"], "native"), context(qusdc, null));
     expect(checked.errors.asset).toBe("The selected asset is not available on this escrow.");
+    expect(checked.ready).toBeNull();
+  });
+});
+
+describe("checkDraft chain terms and funding pause", () => {
+  it("is not ready until the review and grace periods have been read", () => {
+    const base = context(qie, 100n * 10n ** 18n);
+    for (const unread of [{ reviewSeconds: null }, { graceSeconds: null }]) {
+      const checked = checkDraft(draft(["1"], "native"), { ...base, ...unread });
+      expect(checked.ready).toBeNull();
+      expect(checked.errors.periods).toBe("Reading the escrow's review and grace periods…");
+    }
+  });
+
+  it("is ready once both periods are read", () => {
+    expect(checkDraft(draft(["1"], "native"), context(qie, 100n * 10n ** 18n)).ready).not.toBeNull();
+  });
+
+  it("blocks the selected asset while its funding is paused", () => {
+    const checked = checkDraft(draft(["1"], "native"), { ...context(qie, 100n * 10n ** 18n), fundingBlock: "Funding in QIE is paused." });
+    expect(checked.errors.asset).toBe("Funding in QIE is paused.");
     expect(checked.ready).toBeNull();
   });
 });

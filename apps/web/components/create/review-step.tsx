@@ -11,12 +11,13 @@ import { useEscrowTarget } from "@/lib/escrow-context";
 
 import type { Checked } from "./draft";
 import { FundingActions } from "./funding-actions";
+import { ReviewParties } from "./review-parties";
 
 export function ReviewStep({ checked, asset, reviewSeconds, graceSeconds, resolutionSeconds }: {
   readonly checked: Checked;
   readonly asset: AssetInfo;
-  readonly reviewSeconds: bigint;
-  readonly graceSeconds: bigint;
+  readonly reviewSeconds: bigint | null;
+  readonly graceSeconds: bigint | null;
   readonly resolutionSeconds: bigint | null;
 }) {
   const target = useEscrowTarget();
@@ -26,8 +27,8 @@ export function ReviewStep({ checked, asset, reviewSeconds, graceSeconds, resolu
       <section aria-label="Funding" className="grid grid-cols-4 gap-3 max-[1199.98px]:grid-cols-2">
         <Tile accent label="You fund now" value={formatAmount(checked.total, asset.decimals, asset.symbol)} sub="Exact total, held by the contract" />
         <Tile label="Milestones" value={String(ready?.args.milestones.length ?? 0)} sub="Each settles at most once" />
-        <Tile label="Review window" value={durationText(reviewSeconds)} sub="To approve or dispute a submission" />
-        <Tile label="Overdue grace" value={durationText(graceSeconds)} sub="After a due date, before recovery" />
+        <Tile label="Review window" value={reviewSeconds === null ? "Reading…" : durationText(reviewSeconds)} sub="To approve or dispute a submission" />
+        <Tile label="Overdue grace" value={graceSeconds === null ? "Reading…" : durationText(graceSeconds)} sub="After a due date, before recovery" />
       </section>
       {ready === null ? null : (
         <Card radius={12} className="overflow-x-auto p-0">
@@ -58,6 +59,7 @@ export function ReviewStep({ checked, asset, reviewSeconds, graceSeconds, resolu
         <p className="text-[13px] leading-[1.5] text-orv-ink-2">
           {fundingDisclosure(target?.version ?? "v2", resolutionSeconds)}
         </p>
+        {ready === null ? null : <ReviewParties provider={ready.args.provider} resolver={ready.args.resolver} />}
         <FundingActions checked={checked} asset={asset} />
       </Card>
     </div>

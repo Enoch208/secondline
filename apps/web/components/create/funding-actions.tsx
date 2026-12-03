@@ -14,7 +14,7 @@ import { downloadJson } from "@/lib/download";
 import { sameAddress } from "@/lib/escrow";
 import { escrowCalls } from "@/lib/escrow-calls";
 import { useEscrowTarget } from "@/lib/escrow-context";
-import { fundingPlan } from "@/lib/funding";
+import { fundingPlan, largerAllowance } from "@/lib/funding";
 import { orderPath } from "@/lib/routes";
 import { useEscrowWrite, type TxPhase } from "@/lib/use-escrow-write";
 import { useAllowance } from "@/lib/use-funding";
@@ -98,7 +98,11 @@ export function FundingActions({ checked, asset }: { readonly checked: Checked; 
           </OrvButton>
         )}
       </div>
-      {asset.native || target === null ? null : (
+      {asset.native || target === null ? null : largerAllowance(allowance.value, checked.total) ? (
+        <p className="t-micro text-orv-ink-2">
+          Your existing allowance of {formatAmount(allowance.value ?? 0n, asset.decimals, asset.symbol)} already covers this order. The escrow only pulls the order total, {total}.
+        </p>
+      ) : (
         <p className="t-micro text-orv-ink-2">
           The approval lets escrow <span className="break-all font-mono">{target.address}</span> take exactly {total} from token <span className="break-all font-mono">{asset.address}</span> when you fund, and no more.
         </p>

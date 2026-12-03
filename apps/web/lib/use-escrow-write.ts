@@ -53,13 +53,13 @@ export function useEscrowWrite() {
     if (hash === null) return null;
     setPhase({ kind: "pending", hash });
     const client = getPublicClient(config, { chainId: target.chain.id });
-    const settled = await settleBroadcast(hash, (onCancelled) => {
+    const settled = await settleBroadcast(hash, (onReplaced) => {
       if (client === undefined) return Promise.reject(new Error("No RPC is available for this network"));
       return client.waitForTransactionReceipt({
         hash,
         timeout: receiptTimeoutMs,
         onReplaced: (replacement) => {
-          if (replacement.reason === "cancelled") onCancelled();
+          onReplaced(replacement.reason);
         },
       });
     });

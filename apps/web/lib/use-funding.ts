@@ -8,6 +8,7 @@ import { useConnection, useReadContract, useReadContracts } from "wagmi";
 import { tokenPinFor, type AssetInfo } from "./assets";
 import { useEscrowCalls, useEscrowTarget } from "./escrow-context";
 import { allowanceAfterReceipt, tokenOption, type TokenOption } from "./funding";
+import { fundingPause, type ShortfallRead } from "./shortfall";
 
 export function useTokenOption(): TokenOption {
   const target = useEscrowTarget();
@@ -64,4 +65,31 @@ export function useAllowance(asset: AssetInfo) {
       await read.refetch();
     },
   };
+}
+
+export type FundingBlocks = { readonly native: string | null; readonly token: string | null };
+
+type ShortfallResult = { readonly status: "success"; readonly result: unknown } | { readonly status: "failure"; readonly error: Error } | undefined;
+
+function shortfallRead(result: ShortfallResult, fallback: string | null): ShortfallRead {
+  if (fallback !== null) return { kind: "failed", message: fallback };
+  if (result === undefined) return { kind: "reading" };
+  if (result.status === "failure") return { kind: "failed", message: result.error.message };
+  return typeof result.result === "bigint" ? { kind: "value", value: result.result } : { kind: "failed", message: "The escrow returned an unreadable shortfall." };
+}
+
+export function useFundingBlocks(native: AssetInfo, option: TokenOption): FundingBlocks {
+  const calls = useEscrowCalls();
+  const v3 = calls?.versioned.version === "v3" ? calls.versioned.call : undefined;
+  const token = option.status === "ready" ? option.info : null;
+  const assets = [native, ...(token === null ? [] : [token])];
+  const reads = useReadContracts({
+    contracts: assets.map((info) => ({ address: v3?.address, abi: escrowV3Abi, chainId: v3?.chainId, functionName: "shortfall" as const, args: [info.address] as const })),
+    allowFailure: true,
+    query: { enabled: v3 !== undefined },
+  });
+  if (v3 === undefined) return { native: null, token: null };
+  const failure = reads.error === null ? null : reads.error.message;
+  const at = (index: number) => fundingPause(assets[index] ?? native, shortfallRead(reads.data?.[index], failure));
+  return { native: at(0), token: token === null ? null : at(1) };
 }

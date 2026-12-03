@@ -12,7 +12,8 @@ import { TxStatus } from "@/components/ui/tx-status";
 import { Field, TextInput } from "@/components/ui/field";
 import { checkedGas } from "@/lib/checked-gas";
 import { escrowCalls, v3Call } from "@/lib/escrow-calls";
-import { useEscrowCalls } from "@/lib/escrow-context";
+import { tokenPinFor } from "@/lib/assets";
+import { useEscrowCalls, useEscrowTarget } from "@/lib/escrow-context";
 import { useAssetInfo } from "@/lib/use-asset-info";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 import { sendReady, withdrawRecipientProblem } from "@/lib/withdraw";
@@ -22,6 +23,7 @@ export function WithdrawRow({ asset, version }: { readonly asset: Address; reado
   const info = useAssetInfo(asset);
   const write = useEscrowWrite();
   const calls = useEscrowCalls();
+  const escrowTarget = useEscrowTarget();
   const [sending, setSending] = useState(false);
   const [recipient, setRecipient] = useState("");
   const [confirmedFor, setConfirmedFor] = useState<string | null>(null);
@@ -36,10 +38,11 @@ export function WithdrawRow({ asset, version }: { readonly asset: Address; reado
   });
   if (connection.address === undefined || calls === null || credit.data === undefined || credit.data === 0n) return null;
   const escrow = calls.common.address;
+  const tokenAddress = escrowTarget === null ? null : tokenPinFor(escrowTarget.chain)?.address ?? null;
   const trimmed = recipient.trim();
-  const problem = trimmed === "" ? null : withdrawRecipientProblem(recipient, escrow);
+  const problem = trimmed === "" ? null : withdrawRecipientProblem(recipient, escrow, tokenAddress);
   const valid = trimmed !== "" && problem === null;
-  const ready = sendReady(recipient, confirmedFor, escrow);
+  const ready = sendReady(recipient, confirmedFor, escrow, tokenAddress);
   const blocked = write.blocker !== null;
   const closeForm = () => {
     setSending(false);
@@ -60,7 +63,7 @@ export function WithdrawRow({ asset, version }: { readonly asset: Address; reado
       .then(() => credit.refetch());
   const send = () => {
     const to = recipient.trim();
-    if (!isAddress(to) || withdrawRecipientProblem(to, escrow) !== null) return;
+    if (!isAddress(to) || withdrawRecipientProblem(to, escrow, tokenAddress) !== null) return;
     void write
       .run(async ({ config, target, account: sender }) => {
         const { request } = await simulateContract(config, { ...v3Call(escrowCalls(target).versioned), account: sender, functionName: "withdrawTo", args: [asset, to] });
