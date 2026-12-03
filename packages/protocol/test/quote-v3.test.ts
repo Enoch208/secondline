@@ -15,6 +15,14 @@ const migration = {
   termsHash: zeroHash, handoffHash: zeroHash, expiry: 9_999n,
 };
 
+function v1Json() {
+  const items = [{ id: 1, oldAmount: 60n, oldDueAt: 1_000n, newAmount: 50n, newDueAt: 2_000n }];
+  return serializeQuote({
+    chainId: 1990, contract, items, replacementSig: "0x12", outgoingSig: null,
+    migration: { orderId: 1n, revision: 2n, outgoing: outgoing.address, replacement: replacement.address, asset: zeroAddress, itemsHash: itemsHash(items), termsHash: zeroHash, handoffHash: zeroHash, expiry: 9_999n },
+  });
+}
+
 async function signed(): Promise<SignedQuoteV3> {
   const typed = migrationV3TypedData(1990, contract, migration);
   return {
@@ -67,15 +75,54 @@ describe("signed quotes v3", () => {
 
   it("keeps v1 and v3 files apart", async () => {
     const v3 = JSON.stringify(serializeQuoteV3(await signed()));
-    const items = [{ id: 1, oldAmount: 60n, oldDueAt: 1_000n, newAmount: 50n, newDueAt: 2_000n }];
-    const v1 = JSON.stringify(serializeQuote({
-      chainId: 1990, contract, items, replacementSig: "0x12", outgoingSig: null,
-      migration: { orderId: 1n, revision: 2n, outgoing: outgoing.address, replacement: replacement.address, asset: zeroAddress, itemsHash: itemsHash(items), termsHash: zeroHash, handoffHash: zeroHash, expiry: 9_999n },
-    }));
+    const v1 = JSON.stringify(v1Json());
     expect(() => parseSignedQuoteV3(v1)).toThrow();
     expect(() => parseSignedQuote(v3)).toThrow();
     expect(quoteSchemaOf(v1)).toBe(1);
     expect(quoteSchemaOf(v3)).toBe(2);
+  });
+
+  it("rejects a valid v3 body relabelled as quote/1", async () => {
+    const relabelled = JSON.stringify({ ...serializeQuoteV3(await signed()), schema: "secondline.quote/1" });
+    expect(quoteSchemaOf(relabelled)).toBe(1);
+    expect(() => parseSignedQuoteV3(relabelled)).toThrow();
+    expect(() => parseSignedQuote(relabelled)).toThrow();
+  });
+
+  it("rejects a valid v1 body relabelled as quote/2", () => {
+    expect(() => parseSignedQuote(JSON.stringify(v1Json()))).not.toThrow();
+    const relabelled = JSON.stringify({ ...v1Json(), schema: "secondline.quote/2" });
+    expect(quoteSchemaOf(relabelled)).toBe(2);
+    expect(() => parseSignedQuote(relabelled)).toThrow();
+    expect(() => parseSignedQuoteV3(relabelled)).toThrow();
+  });
+
+  it("accepts only plain decimal strings in uint fields", async () => {
+    const json = serializeQuoteV3(await signed());
+    const item = json.migration.items[0]!;
+    for (const bad of ["-1", "+1", "1.5", "1e3", "0x1", " 1", ""]) {
+      expect(() => parseSignedQuoteV3(JSON.stringify({ ...json, migration: { ...json.migration, orderId: bad } }))).toThrow();
+      expect(() => parseSignedQuoteV3(JSON.stringify({ ...json, migration: { ...json.migration, expiry: bad } }))).toThrow();
+      for (const field of ["version", "oldAmount", "oldDueAt", "newAmount", "newDueAt"]) {
+        expect(() => parseSignedQuoteV3(JSON.stringify({ ...json, migration: { ...json.migration, items: [{ ...item, [field]: bad }] } }))).toThrow();
+      }
+    }
+  });
+
+  it("rejects an item version that is not a string", async () => {
+    const json = serializeQuoteV3(await signed());
+    const item = json.migration.items[0]!;
+    for (const version of [3, null, true, ["3"]]) {
+      expect(() => parseSignedQuoteV3(JSON.stringify({ ...json, migration: { ...json.migration, items: [{ ...item, version }] } }))).toThrow();
+    }
+  });
+
+  it("accepts sixteen items and rejects seventeen", async () => {
+    const json = serializeQuoteV3(await signed());
+    const item = json.migration.items[0]!;
+    const withItems = (count: number) => JSON.stringify({ ...json, migration: { ...json.migration, items: Array.from({ length: count }, () => item) } });
+    expect(parseSignedQuoteV3(withItems(16)).migration.items).toHaveLength(16);
+    expect(() => parseSignedQuoteV3(withItems(17))).toThrow();
   });
 
   it("returns null for anything unrecognised", () => {
