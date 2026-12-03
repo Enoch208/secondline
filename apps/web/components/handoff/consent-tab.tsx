@@ -39,7 +39,7 @@ export function ConsentTab({ order, milestones, contract, chainId, version, cloc
       <p className="text-[13px] leading-[1.5] text-orv-ink-2">
         For delegation before the overdue cutoff, the outgoing provider signs the same quote. Once you sign, the customer can move this work away from you. Work you already submitted can never be moved.
       </p>
-      <JsonImport label="Signed quote from the replacement" hint="Checked against this order before you can sign." parse={parseAnyQuote} onParsed={setQuote} />
+      <JsonImport label="Signed quote from the replacement" hint="Checked against this order before you can sign." parse={parseAnyQuote} onChange={setQuote} />
       {problems.map((problem) => <Banner key={problem} tone="danger">{problem}</Banner>)}
       {quote !== null && migration !== undefined && signing !== null && problems.length === 0 ? (
         <>

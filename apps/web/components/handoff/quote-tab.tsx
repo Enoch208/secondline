@@ -58,7 +58,7 @@ export function QuoteTab({ order, milestones, contract, chainId, version }: {
 
   return (
     <Card radius={12} className="flex flex-col gap-5 p-5">
-      <JsonImport label="Handoff package from the customer" hint="Verified in your browser against the live order." parse={parseManifest} onParsed={(value) => { setManifest(value); setTerms({}); }} />
+      <JsonImport label="Handoff package from the customer" hint="Verified in your browser against the live order." parse={parseManifest} onChange={(value) => { setManifest(value); setTerms({}); }} />
       {problems.map((problem) => <Banner key={problem} tone="danger">{problem}</Banner>)}
       {manifest !== null && problems.length === 0 ? (
         <>

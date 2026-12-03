@@ -104,7 +104,7 @@ function ExecuteV3({ account, onDone, ...shared }: Shared & { readonly account: 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[13px] font-medium">Execute a split the other party signed</p>
-      <JsonImport label="Signed settlement from the other party" hint="Checked in your browser before sending." parse={parseSettlementV3File} onParsed={(value) => setSigned(value)} />
+      <JsonImport label="Signed settlement from the other party" hint="Checked in your browser before sending." parse={parseSettlementV3File} onChange={setSigned} />
       {problem !== null ? <Banner tone="danger">{problem}</Banner> : null}
       {signed !== null && checked && recovered.signer !== null ? (
         <>

@@ -55,7 +55,7 @@ export function ExecuteTab({ order, milestones, contract, chainId, version, cloc
 
   return (
     <Card radius={12} className="flex flex-col gap-5 p-5">
-      <JsonImport label="Signed quote" hint="Checked against the live order before anything is sent." parse={parseAnyQuote} onParsed={(value) => { setQuote(value); write.reset(); }} />
+      <JsonImport label="Signed quote" hint="Checked against the live order before anything is sent." parse={parseAnyQuote} onChange={(value) => { setQuote(value); if (value !== null) write.reset(); }} />
       {quote !== null ? <QuotePreview quote={quote} order={order} /> : null}
       {problems.map((problem) => <Banner key={problem} tone="danger">{problem}</Banner>)}
       {check !== null && !signatures.pending && problems.length === 0 ? (

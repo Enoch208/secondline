@@ -71,8 +71,8 @@ function CustomerExecute({ order, milestone, onDone }: { readonly order: OrderVi
   }
   return (
     <div className="flex flex-col gap-3">
-      <JsonImport label="Signed settlement from the provider" hint="Checked in your browser before sending." parse={parseSignedSettlement} onParsed={(value) => setSigned(value)} />
-      {problem !== null ? <Banner tone="danger">{problem}</Banner> : null}
+      <JsonImport label="Signed settlement from the provider" hint="Checked in your browser before sending." parse={parseSignedSettlement} onChange={setSigned} />
+      {signed !== null && problem !== null ? <Banner tone="danger">{problem}</Banner> : null}
       {signed !== null && problem === null ? (
         <p className="text-[13px]">Provider receives {amountText(signed.settlement.providerAmount, info)}, you receive {amountText(milestone.amount - signed.settlement.providerAmount, info)}.</p>
       ) : null}
