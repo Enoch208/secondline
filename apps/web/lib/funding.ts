@@ -29,3 +29,15 @@ export function tokenOption({ version, pin, read, failed }: {
   if (availability.status === "ready") return availability;
   return { status: "disabled", symbol: pin?.symbol ?? null, reason: availability.reason };
 }
+
+export type ReceiptRead = { readonly value: bigint | null; readonly failed: boolean };
+
+export function allowanceAfterReceipt({ latest, atReceipt }: { readonly latest: bigint | null; readonly atReceipt: ReceiptRead | null }): {
+  readonly value: bigint | null;
+  readonly release: boolean;
+} {
+  if (atReceipt === null) return { value: latest, release: false };
+  if (atReceipt.failed) return { value: latest, release: true };
+  if (atReceipt.value === null) return { value: null, release: false };
+  return { value: atReceipt.value, release: latest === atReceipt.value };
+}

@@ -56,12 +56,12 @@ export function FundingActions({ checked, asset }: { readonly checked: Checked; 
     if (ready === null || sameAddress(ready.args.asset, NATIVE_ASSET)) return;
     const token = ready.args.asset;
     const amount = checked.total;
-    await approval.run(async ({ config, target: escrow, account }) => {
+    const receipt = await approval.run(async ({ config, target: escrow, account }) => {
       const { request } = await simulateContract(config, { address: token, abi: erc20Abi, chainId: escrow.chain.id, account, functionName: "approve", args: [escrow.address, amount] });
       const gas = await checkedGas(config, request);
       return () => writeContract(config, { ...request, gas });
     });
-    await allowance.refetch();
+    await (receipt === null ? allowance.refetch() : allowance.settleAt(receipt.blockNumber));
   }
 
   async function fund() {

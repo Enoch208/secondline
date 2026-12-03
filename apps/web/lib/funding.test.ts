@@ -1,7 +1,7 @@
 import { qusdcMainnet } from "@secondline/protocol";
 import { describe, expect, it } from "vitest";
 
-import { fundingPlan, tokenOption } from "./funding";
+import { allowanceAfterReceipt, fundingPlan, tokenOption } from "./funding";
 
 const total = 1_500_000n;
 const other = "0x1111111111111111111111111111111111111111";
@@ -17,10 +17,9 @@ describe("fundingPlan", () => {
     expect(fundingPlan({ native: false, allowance: total, total })).toBe("fund");
   });
 
-  it("keeps funding, not re-approving, after a failed or unknown fund that left the approval in place", () => {
-    const afterApproval = fundingPlan({ native: false, allowance: total, total });
-    const afterFailedFund = fundingPlan({ native: false, allowance: total, total });
-    expect([afterApproval, afterFailedFund]).toEqual(["fund", "fund"]);
+  it("follows the re-read allowance: approve at zero, then fund once a confirmed approve shows the total", () => {
+    const reads = [0n, total];
+    expect(reads.map((allowance) => fundingPlan({ native: false, allowance, total }))).toEqual(["approve", "fund"]);
   });
 
   it("funds when the allowance already exceeds the total", () => {
@@ -79,5 +78,34 @@ describe("tokenOption", () => {
       status: "ready",
       info: { address: qusdcMainnet.address, symbol: "QUSDC", decimals: 6, native: false, known: true },
     });
+  });
+});
+
+describe("allowanceAfterReceipt", () => {
+  it("uses the normal read when no approval receipt is pinned", () => {
+    expect(allowanceAfterReceipt({ latest: 0n, atReceipt: null })).toEqual({ value: 0n, release: false });
+    expect(allowanceAfterReceipt({ latest: null, atReceipt: null })).toEqual({ value: null, release: false });
+  });
+
+  it("waits for the read at the approval's block", () => {
+    expect(allowanceAfterReceipt({ latest: 0n, atReceipt: { value: null, failed: false } })).toEqual({ value: null, release: false });
+  });
+
+  it("trusts the approval's block over a lagging backend that still shows the old allowance", () => {
+    const result = allowanceAfterReceipt({ latest: 0n, atReceipt: { value: total, failed: false } });
+    expect(result).toEqual({ value: total, release: false });
+    expect(fundingPlan({ native: false, allowance: result.value, total })).toBe("fund");
+  });
+
+  it("keeps the approval's block while the normal read is refetching", () => {
+    expect(allowanceAfterReceipt({ latest: null, atReceipt: { value: total, failed: false } })).toEqual({ value: total, release: false });
+  });
+
+  it("hands back to the normal read once it has caught up", () => {
+    expect(allowanceAfterReceipt({ latest: total, atReceipt: { value: total, failed: false } })).toEqual({ value: total, release: true });
+  });
+
+  it("falls back to the normal read when the block read fails", () => {
+    expect(allowanceAfterReceipt({ latest: 0n, atReceipt: { value: null, failed: true } })).toEqual({ value: 0n, release: true });
   });
 });
