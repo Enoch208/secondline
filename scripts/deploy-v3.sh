@@ -11,6 +11,8 @@ esac
 
 if [ "$network" = mainnet ]; then
   unset ETH_PASSWORD ETH_KEYSTORE
+  dirty="$(git -C "$root" status --porcelain --untracked-files=no)"
+  [ -z "$dirty" ] || { printf 'Refusing to deploy to mainnet with uncommitted changes to tracked files:\n%s\n' "$dirty" >&2; exit 65; }
   account="${SECONDLINE_ACCOUNT:?set SECONDLINE_ACCOUNT to a cast keystore account name}"
   sender="${SECONDLINE_SENDER:?set SECONDLINE_SENDER to the keystore address}"
 fi
