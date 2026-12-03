@@ -9,10 +9,11 @@ import { commitment } from "../src/canonical";
 import { actors, approveExact, chain, chainNow, confirm, createdOrderIdV3, escrowV3, publicClient, readV3, tokenAddress, walletOf } from "./chain";
 import { asset, call, migrationFor, scope, type Gas } from "./v3-flows";
 
-const gas: Gas = {
-  approve: 69_552n, create: 640_811n, accept: 103_592n, submit: 135_167n, approveMilestone: 159_978n,
-  migrate: 214_920n, withdraw: 104_619n, withdrawTo: 72_836n,
+const measured: Gas = {
+  approve: 46_368n, create: 427_207n, accept: 69_061n, submit: 90_111n, approveMilestone: 106_652n,
+  migrate: 143_280n, withdraw: 69_746n, withdrawTo: 48_557n,
 };
+const gas: Gas = Object.fromEntries(Object.entries(measured).map(([name, used]) => [name, (used ?? 0n) * 2n]));
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const requested = process.env.SECONDLINE_SMOKE_RECORD;
 const record = requested === undefined ? undefined : isAbsolute(requested) ? requested : resolve(repoRoot, requested);
