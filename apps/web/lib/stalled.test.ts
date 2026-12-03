@@ -3,12 +3,13 @@ import { zeroHash, type Address, type Hex } from "viem";
 import { describe, expect, it } from "vitest";
 
 import type { MilestoneView, OrderView } from "./order-model";
-import { parseSettlementV3File, settlementDomainProblem, settlementProblem, stalledOutcome } from "./stalled";
+import { importProblem, parseSettlementV3File, settlementDomainProblem, settlementProblem, stalledOutcome } from "./stalled";
 
 const customer: Address = "0x00000000000000000000000000000000000000c1";
 const provider: Address = "0x00000000000000000000000000000000000000a1";
 const resolver: Address = "0x00000000000000000000000000000000000000e1";
 const stranger: Address = "0x00000000000000000000000000000000000000d1";
+const replacement: Address = "0x00000000000000000000000000000000000000b1";
 const escrow: Address = "0x087780141702e87917bC1606dbEa341654a7D527";
 const native: Address = "0x0000000000000000000000000000000000000000";
 const qusdc: Address = "0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5";
@@ -90,6 +91,47 @@ describe("a v3 mutual settlement is checked before anyone can execute it", () =>
     expect(settlementDomainProblem(signed(), 1990, escrow)).toBeNull();
     expect(settlementDomainProblem(signed({}, 1983), 1990, escrow)).toBe("This settlement was signed for a different chain or contract.");
     expect(settlementDomainProblem(signed({}, 1990, qusdc), 1990, escrow)).toBe("This settlement was signed for a different chain or contract.");
+  });
+});
+
+describe("a migrated milestone is settled by its current assignee, not the original provider", () => {
+  const migrated: MilestoneView = { ...milestone, assignee: replacement };
+
+  it("refuses the original provider as the caller", () => {
+    expect(settlementProblem(signed(), order, migrated, customer, provider, now)).toBe("Only the customer or the current provider on this milestone can settle it.");
+  });
+
+  it("lets the new assignee execute only a customer signature", () => {
+    expect(settlementProblem(signed(), order, migrated, customer, replacement, now)).toBeNull();
+    expect(settlementProblem(signed(), order, migrated, provider, replacement, now)).toBe("This settlement was not signed by the other party on this milestone.");
+  });
+
+  it("lets the customer execute only the new assignee's signature", () => {
+    expect(settlementProblem(signed(), order, migrated, replacement, customer, now)).toBeNull();
+    expect(settlementProblem(signed(), order, migrated, provider, customer, now)).toBe("This settlement was not signed by the other party on this milestone.");
+  });
+});
+
+describe("an imported settlement is judged only once its signer is known", () => {
+  const context = { order, milestone, chainId: 1990, contract: escrow, now };
+
+  it("reports a foreign chain or contract before the signer is recovered", () => {
+    expect(importProblem(signed({}, 1983), { pending: true, signer: null }, context, customer)).toBe("This settlement was signed for a different chain or contract.");
+  });
+
+  it("reports nothing while the signer is pending or chain time is unknown", () => {
+    expect(importProblem(signed(), { pending: true, signer: null }, context, customer)).toBeNull();
+    expect(importProblem(signed(), { pending: false, signer: provider }, { ...context, now: null }, customer)).toBeNull();
+  });
+
+  it("reports an unreadable signature", () => {
+    expect(importProblem(signed(), { pending: false, signer: null }, context, customer)).toBe("This settlement's signature cannot be read.");
+  });
+
+  it("applies the settlement rules once the signer is known", () => {
+    expect(importProblem(signed(), { pending: false, signer: provider }, context, customer)).toBeNull();
+    expect(importProblem(signed(), { pending: false, signer: stranger }, context, customer)).toBe("This settlement was not signed by the other party on this milestone.");
+    expect(importProblem(signed({ expiry: now }), { pending: false, signer: provider }, context, customer)).toBe("This settlement has expired. Ask for a fresh one.");
   });
 });
 

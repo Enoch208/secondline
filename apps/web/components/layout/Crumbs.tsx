@@ -3,21 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const names: Record<string, string> = {
-  orders: "Orders",
-  new: "New order",
-  handoff: "Handoff",
-  dispute: "Dispute",
-  proof: "Proof",
-};
+import { crumbsFor } from "@/lib/crumbs";
 
 export function Crumbs() {
-  const pathname = usePathname();
-  const parts = pathname.split("/").filter((part) => part !== "");
-  const crumbs = parts.map((part, index) => ({
-    label: names[part] ?? (parts[index - 1] === "orders" ? `Order #${part}` : `M${Number(part) + 1}`),
-    to: `/${parts.slice(0, index + 1).join("/")}`,
-  }));
+  const crumbs = crumbsFor(usePathname());
   return (
     <ol className="flex min-w-0 items-center gap-2 text-[13px] tracking-[-0.01em]">
       {crumbs.map((crumb, index) => (

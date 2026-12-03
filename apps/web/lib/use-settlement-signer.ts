@@ -4,7 +4,7 @@ import { settlementV3Signer, type SignedSettlementV3 } from "@secondline/protoco
 import { useEffect, useState } from "react";
 import type { Address } from "viem";
 
-export type SettlementSigner = { readonly pending: boolean; readonly signer: Address | null };
+import type { SettlementSigner } from "./stalled";
 
 type Recovered = { readonly signed: SignedSettlementV3; readonly signer: Address | null };
 

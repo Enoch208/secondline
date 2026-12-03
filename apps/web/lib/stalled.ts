@@ -6,6 +6,10 @@ import type { MilestoneView, OrderView } from "./order-model";
 
 export type StalledOutcome = { readonly provider: bigint; readonly customer: bigint };
 
+export type SettlementSigner = { readonly pending: boolean; readonly signer: Address | null };
+
+export type SettlementContext = { readonly order: OrderView; readonly milestone: MilestoneView; readonly chainId: number; readonly contract: Address; readonly now: bigint | null };
+
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const schemaTag = z.object({ schema: z.string() });
@@ -37,6 +41,14 @@ export function settlementProblem(signed: SignedSettlementV3, order: OrderView, 
   if (s.providerAmount > milestone.amount) return "This settlement pays the provider more than the milestone holds.";
   if (s.expiry <= now) return "This settlement has expired. Ask for a fresh one.";
   return null;
+}
+
+export function importProblem(signed: SignedSettlementV3, recovered: SettlementSigner, context: SettlementContext, account: Address): string | null {
+  const domain = settlementDomainProblem(signed, context.chainId, context.contract);
+  if (domain !== null) return domain;
+  if (recovered.pending || context.now === null) return null;
+  if (recovered.signer === null) return "This settlement's signature cannot be read.";
+  return settlementProblem(signed, context.order, context.milestone, recovered.signer, account, context.now);
 }
 
 function readJson(text: string): unknown {

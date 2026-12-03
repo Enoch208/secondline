@@ -11,29 +11,20 @@ import { Banner } from "@/components/orders/notice";
 import { amountText, timeText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
 import { Field, TextArea, TextInput } from "@/components/ui/field";
-import { QieName } from "@/components/ui/qie-name";
 import { TxStatus } from "@/components/ui/tx-status";
 import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
 import { escrowCalls, v3Call } from "@/lib/escrow-calls";
-import type { MilestoneView, OrderView } from "@/lib/order-model";
-import { counterpartyOf, parseSettlementV3File, settlementDomainProblem, settlementProblem } from "@/lib/stalled";
+import { counterpartyOf, importProblem, parseSettlementV3File, type SettlementContext } from "@/lib/stalled";
 import { useAssetInfo } from "@/lib/use-asset-info";
 import { useEscrowWrite, useWriteBlocker } from "@/lib/use-escrow-write";
-import { useSettlementSigner, type SettlementSigner } from "@/lib/use-settlement-signer";
+import { useSettlementSigner } from "@/lib/use-settlement-signer";
 
-type Shared = { readonly order: OrderView; readonly milestone: MilestoneView; readonly contract: Address; readonly chainId: number; readonly now: bigint | null };
+import { AddressRows } from "./address-row";
+
+type Shared = SettlementContext;
 
 const validitySeconds = 86_400n;
-
-function Party({ label, address }: { readonly label: string; readonly address: Address }) {
-  return (
-    <dl className="grid grid-cols-[120px_1fr] gap-x-3 text-[13px] max-[809.98px]:grid-cols-1">
-      <dt className="text-orv-ink-2">{label}</dt>
-      <dd className="flex flex-wrap items-center gap-1.5 break-all font-mono text-[12px]">{address}<QieName address={address} /></dd>
-    </dl>
-  );
-}
 
 function SignV3({ order, milestone, contract, chainId, now, counterparty, role }: Shared & { readonly counterparty: Address; readonly role: "customer" | "provider" }) {
   const sign = useSignTypedData();
@@ -59,7 +50,7 @@ function SignV3({ order, milestone, contract, chainId, now, counterparty, role }
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[13px] font-medium">{`Sign a split for the ${role}`}</p>
-      <Party label={role === "customer" ? "Customer" : "Provider"} address={counterparty} />
+      <AddressRows rows={[{ label: role === "customer" ? "Customer" : "Provider", address: counterparty }]} />
       <Field label={`Provider receives (max ${amountText(milestone.amount, info)})`} hint="The rest returns to the customer. The signed file is valid for 24 hours or until this milestone changes.">
         <TextInput value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} className="tnum font-mono" />
       </Field>
@@ -74,14 +65,6 @@ function SignV3({ order, milestone, contract, chainId, now, counterparty, role }
       </div>
     </div>
   );
-}
-
-function importProblem(signed: SignedSettlementV3, recovered: SettlementSigner, shared: Shared, account: Address): string | null {
-  const domain = settlementDomainProblem(signed, shared.chainId, shared.contract);
-  if (domain !== null) return domain;
-  if (recovered.pending || shared.now === null) return null;
-  if (recovered.signer === null) return "This settlement's signature cannot be read.";
-  return settlementProblem(signed, shared.order, shared.milestone, recovered.signer, account, shared.now);
 }
 
 function ExecuteV3({ account, onDone, ...shared }: Shared & { readonly account: Address; readonly onDone: () => void }) {
@@ -108,7 +91,7 @@ function ExecuteV3({ account, onDone, ...shared }: Shared & { readonly account: 
       {problem !== null ? <Banner tone="danger">{problem}</Banner> : null}
       {signed !== null && checked && recovered.signer !== null ? (
         <>
-          <Party label="Signed by" address={recovered.signer} />
+          <AddressRows rows={[{ label: "Signed by", address: recovered.signer }]} />
           <p className="text-[13px]">{`Provider receives ${amountText(signed.settlement.providerAmount, info)}, customer receives ${amountText(milestone.amount - signed.settlement.providerAmount, info)}. Valid until ${timeText(signed.settlement.expiry)}.`}</p>
         </>
       ) : null}

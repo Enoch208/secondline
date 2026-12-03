@@ -8,20 +8,7 @@ import { Card } from "@/components/orv";
 import { deployments } from "@/lib/deployment";
 import { useEscrowTarget } from "@/lib/escrow-context";
 import { orderTimeline } from "@/lib/logs";
-
-const NAMES: Record<string, string> = {
-  OrderCreated: "Order created and funded",
-  OrderAccepted: "Provider accepted",
-  OrderCancelled: "Cancelled before acceptance",
-  MilestoneSubmitted: "Work submitted",
-  MilestoneDisputed: "Submission disputed",
-  MilestoneSettled: "Milestone settled",
-  MilestoneReassigned: "Milestone reassigned",
-  OrderMigrated: "Handoff executed",
-  MilestoneRefunded: "Milestone refunded",
-  OrderClosed: "Order closed",
-  CreditAllocated: "Credit allocated",
-};
+import { timelineLabel } from "@/lib/timeline-labels";
 
 export function Timeline({ orderId, version }: { readonly orderId: bigint; readonly version: string }) {
   const target = useEscrowTarget();
@@ -43,7 +30,7 @@ export function Timeline({ orderId, version }: { readonly orderId: bigint; reado
           return (
             <li key={entry.key} className="flex items-center gap-3 border-t border-border py-2 text-[13px] first:border-t-0">
               <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
-              <span className="min-w-0 flex-1 truncate">{NAMES[entry.name] ?? entry.name}</span>
+              <span className="min-w-0 flex-1 truncate">{timelineLabel(entry.name)}</span>
               {entry.revision === null ? null : <span className="font-mono text-[12px] text-orv-ink-2">rev {entry.revision.toString()}</span>}
               <a href={url} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-primary hover:underline">
                 #{entry.blockNumber.toString()}

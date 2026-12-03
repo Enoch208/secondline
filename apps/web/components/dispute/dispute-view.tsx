@@ -25,7 +25,7 @@ const dateOf = (seconds: bigint) => timeText(seconds).split(",")[0] ?? "—";
 
 function TimingTiles({ order, milestone, clock, deadline, v3 }: { readonly order: OrderView; readonly milestone: MilestoneView; readonly clock: Clock | null; readonly deadline: bigint | null; readonly v3: boolean }) {
   if (v3) {
-    const deadlineSub = deadline !== null ? `${timeText(deadline)} · then either party can settle half and half` : milestone.status === "Disputed" ? "Reading the resolution window…" : "Not disputed";
+    const deadlineSub = deadline !== null ? `${timeText(deadline)} · then either party can settle without the resolver` : milestone.status === "Disputed" ? "Reading the resolution window…" : "Not disputed";
     return (
       <>
         <Tile label="Resolver deadline" value={deadline === null ? "—" : dateOf(deadline)} sub={deadlineSub} />
