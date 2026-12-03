@@ -1,6 +1,6 @@
 import {
+  formatAmount,
   MAX_MILESTONES,
-  NATIVE_ASSET,
   parseAmount,
   randomSalt,
   scopeHash,
@@ -9,6 +9,7 @@ import {
   type TermsPackage,
 } from "@secondline/protocol";
 import { isAddress, type Address, type Hex } from "viem";
+import type { AssetInfo } from "@/lib/assets";
 import { localInput, toUnixSeconds } from "@/lib/download";
 
 export type MilestoneDraft = {
@@ -20,7 +21,10 @@ export type MilestoneDraft = {
   readonly salt: string;
 };
 
+export type AssetChoice = "native" | "token";
+
 export type Draft = {
+  readonly asset: AssetChoice;
   readonly provider: string;
   readonly resolver: string;
   readonly acceptBy: string;
@@ -34,7 +38,7 @@ export function newMilestone(offsetDays: number): MilestoneDraft {
 }
 
 export function initialDraft(): Draft {
-  return { provider: "", resolver: "", acceptBy: localInput(48), notes: "", salt: randomSalt(), milestones: [newMilestone(7), newMilestone(14)] };
+  return { asset: "native", provider: "", resolver: "", acceptBy: localInput(48), notes: "", salt: randomSalt(), milestones: [newMilestone(7), newMilestone(14)] };
 }
 
 export type Errors = Readonly<Record<string, string>>;
@@ -45,7 +49,7 @@ export type CheckContext = {
   readonly chainId: number;
   readonly reviewSeconds: bigint;
   readonly graceSeconds: bigint;
-  readonly decimals: number;
+  readonly asset: AssetInfo;
   readonly cap: bigint | null;
   readonly now: bigint;
 };
@@ -76,23 +80,34 @@ function participantErrors(draft: Draft, customer: Address | undefined): Record<
   return errors;
 }
 
+function amountError(input: string, amount: bigint | null, asset: AssetInfo): string | null {
+  if (amount !== null && amount > 0n) return null;
+  if (amount === null && /^\d+\.\d+$/.test(input.trim())) return `${asset.symbol} amounts use at most ${asset.decimals} decimal places.`;
+  return "Enter an amount greater than zero.";
+}
+
 export function checkDraft(draft: Draft, context: CheckContext): Checked {
+  const { asset } = context;
   const errors = participantErrors(draft, context.customer);
+  if ((draft.asset === "native") !== asset.native) errors.asset = "The selected asset is not available on this escrow.";
   const acceptBy = toUnixSeconds(draft.acceptBy);
   if (acceptBy === null || acceptBy <= context.now) errors.acceptBy = "Pick an acceptance deadline in the future.";
   if (draft.milestones.length === 0 || draft.milestones.length > MAX_MILESTONES) errors.milestones = `Use 1 to ${MAX_MILESTONES} milestones.`;
   const milestones = draft.milestones.map((milestone, index) => {
-    const amount = parseAmount(milestone.amount, context.decimals);
+    const amount = parseAmount(milestone.amount, asset.decimals);
+    const amountProblem = amountError(milestone.amount, amount, asset);
     const dueAt = toUnixSeconds(milestone.due);
     if (milestone.title.trim() === "") errors[`m${index}.title`] = "Name this milestone.";
     if (milestone.scope.trim() === "") errors[`m${index}.scope`] = "Describe what must be delivered.";
-    if (amount === null || amount <= 0n) errors[`m${index}.amount`] = "Enter an amount greater than zero.";
+    if (amountProblem !== null) errors[`m${index}.amount`] = amountProblem;
     if (dueAt === null || acceptBy === null || dueAt <= acceptBy) errors[`m${index}.due`] = "Due date must be after the acceptance deadline.";
     const scope = { title: milestone.title.trim(), scope: milestone.scope.trim(), salt: milestone.salt };
     return { amount: amount ?? 0n, dueAt: dueAt ?? 0n, scope };
   });
   const total = sumAmounts(milestones.map((milestone) => milestone.amount));
-  if (context.cap !== null && total > context.cap) errors.total = "The total is above this deployment's per-order pilot cap.";
+  if (context.cap !== null && total > context.cap) {
+    errors.total = `The total is above this escrow's per-order cap of ${formatAmount(context.cap, asset.decimals, asset.symbol)}.`;
+  }
   if (context.customer === undefined) errors.wallet = "Connect the customer wallet.";
   if (context.contract === null) errors.contract = "The escrow is not deployed yet.";
   if (Object.keys(errors).length > 0 || context.contract === null || context.customer === undefined || acceptBy === null) {
@@ -106,7 +121,7 @@ export function checkDraft(draft: Draft, context: CheckContext): Checked {
     customer: context.customer,
     provider: draft.provider,
     resolver: draft.resolver,
-    asset: NATIVE_ASSET,
+    asset: asset.address,
     reviewSeconds: context.reviewSeconds.toString(),
     graceSeconds: context.graceSeconds.toString(),
     acceptBy: acceptBy.toString(),
@@ -117,7 +132,7 @@ export function checkDraft(draft: Draft, context: CheckContext): Checked {
   const args: OrderArgs = {
     provider: draft.provider as Address,
     resolver: draft.resolver as Address,
-    asset: NATIVE_ASSET,
+    asset: asset.address,
     acceptBy,
     termsHash: termsHash(terms),
     milestones: committed.map((m) => ({ amount: m.amount, dueAt: m.dueAt, scopeHash: m.scopeHash })),

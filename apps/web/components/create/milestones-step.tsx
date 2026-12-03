@@ -72,6 +72,7 @@ export function MilestonesStep({ draft, errors, symbol, onChange }: {
         <span className="tnum t-micro text-orv-ink-2">{draft.milestones.length} of {MAX_MILESTONES}</span>
       </div>
       {errors.milestones === undefined ? null : <p role="alert" className="text-[13px] text-orv-danger">{errors.milestones}</p>}
+      {errors.total === undefined ? null : <p role="alert" className="text-[13px] text-orv-danger">{errors.total}</p>}
     </div>
   );
 }
