@@ -15,15 +15,15 @@ import { TxStatus } from "@/components/ui/tx-status";
 import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
 import { escrowCalls, v2Call } from "@/lib/escrow-calls";
-import { assetInfo } from "@/lib/escrow";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { useAssetInfo } from "@/lib/use-asset-info";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 function ProviderSign({ order, milestone, contract, chainId }: { readonly order: OrderView; readonly milestone: MilestoneView; readonly contract: Address; readonly chainId: number }) {
   const sign = useSignTypedData();
-  const info = assetInfo(order.asset);
+  const info = useAssetInfo(order.asset);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [salt] = useState(randomSalt);
@@ -39,7 +39,7 @@ function ProviderSign({ order, milestone, contract, chainId }: { readonly order:
   }
   return (
     <div className="flex flex-col gap-3">
-      <Field label={`Amount you accept (max ${amountText(milestone.amount, order.asset)})`}><TextInput value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} className="tnum font-mono" /></Field>
+      <Field label={`Amount you accept (max ${amountText(milestone.amount, info)})`}><TextInput value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)} className="tnum font-mono" /></Field>
       <Field label="What you agreed"><TextArea value={note} onChange={(e) => setNote(e.target.value)} maxLength={4000} /></Field>
       <OrvButton size="sm" className="self-start" disabled={!valid} pending={sign.isPending} onClick={() => void signIt()}>Sign settlement for the customer</OrvButton>
     </div>
@@ -47,6 +47,7 @@ function ProviderSign({ order, milestone, contract, chainId }: { readonly order:
 }
 
 function CustomerExecute({ order, milestone, onDone }: { readonly order: OrderView; readonly milestone: MilestoneView; readonly onDone: () => void }) {
+  const info = useAssetInfo(order.asset);
   const write = useEscrowWrite();
   const [signed, setSigned] = useState<SignedSettlement | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -73,7 +74,7 @@ function CustomerExecute({ order, milestone, onDone }: { readonly order: OrderVi
       <JsonImport label="Signed settlement from the provider" hint="Checked in your browser before sending." parse={parseSignedSettlement} onParsed={(value) => setSigned(value)} />
       {problem !== null ? <Banner tone="danger">{problem}</Banner> : null}
       {signed !== null && problem === null ? (
-        <p className="text-[13px]">Provider receives {amountText(signed.settlement.providerAmount, order.asset)}, you receive {amountText(milestone.amount - signed.settlement.providerAmount, order.asset)}.</p>
+        <p className="text-[13px]">Provider receives {amountText(signed.settlement.providerAmount, info)}, you receive {amountText(milestone.amount - signed.settlement.providerAmount, info)}.</p>
       ) : null}
       <OrvButton size="sm" className="self-start" disabled={signed === null || problem !== null || write.blocker !== null} pending={write.busy} onClick={() => void execute()}>Settle mutually</OrvButton>
       <TxStatus phase={write.phase} />

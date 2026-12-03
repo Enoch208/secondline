@@ -9,6 +9,7 @@ import { shortHex } from "@/components/ui/mono";
 import { QieName } from "@/components/ui/qie-name";
 import { milestoneActions, type Clock } from "@/lib/actions";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { useAssetInfo } from "@/lib/use-asset-info";
 
 import { amountText, MilestoneChip, timeText } from "../orders/status";
 import { MilestoneActions } from "./milestone-actions";
@@ -23,6 +24,7 @@ export function MilestonesCard({ order, milestones, account, clock, contract, on
   readonly contract: Address;
   readonly onDone: () => void;
 }) {
+  const info = useAssetInfo(order.asset);
   return (
     <Card radius={12} className="overflow-x-auto p-0">
       <table className={TABLE}>
@@ -44,7 +46,7 @@ export function MilestonesCard({ order, milestones, account, clock, contract, on
               <td className="font-mono text-[12px]" title={milestone.assignee}>
                 <span className="flex flex-wrap items-center gap-1.5">{shortHex(milestone.assignee)}<QieName address={milestone.assignee} /></span>
               </td>
-              <td className="text-right">{amountText(milestone.amount, order.asset)}</td>
+              <td className="text-right">{amountText(milestone.amount, info)}</td>
               <td className="text-orv-ink-2">{timeText(milestone.dueAt)}</td>
               <td><MilestoneChip status={milestone.status} /></td>
               <td className="font-mono text-[12px] text-orv-ink-2" title={milestone.evidenceHash}>

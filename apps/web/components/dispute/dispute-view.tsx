@@ -8,6 +8,7 @@ import { amountText, MilestoneChip, timeText } from "@/components/orders/status"
 import { PageHeader } from "@/components/pages/PageHeader";
 import { Tile, TileSkeleton } from "@/components/pages/Tile";
 import { CopyHex } from "@/components/ui/mono";
+import { assetInfo } from "@/lib/assets";
 import { deployments } from "@/lib/deployment";
 import { useEscrowTarget } from "@/lib/escrow-context";
 import { useClock } from "@/lib/use-periods";
@@ -30,11 +31,12 @@ export function DisputeView({ orderId, milestoneId }: { readonly orderId: bigint
   const milestone = state.milestones[milestoneId];
   if (milestone === undefined) return shell(<Banner tone="warning">This milestone does not exist.</Banner>);
   const isResolver = connection.address !== undefined && connection.address.toLowerCase() === state.order.resolver.toLowerCase();
+  const info = assetInfo(target.chain, state.order.asset);
   const reviewEnds = clock === null ? null : milestone.submittedAt + clock.review;
   return shell(
     <>
       <section className="grid grid-cols-3 gap-3 max-[809.98px]:grid-cols-1">
-        <Tile accent label="Disputed amount" value={amountText(milestone.amount, state.order.asset)} sub="Locked until resolved" />
+        <Tile accent label="Disputed amount" value={amountText(milestone.amount, info)} sub="Locked until resolved" />
         <Tile label="Submitted" value={timeText(milestone.submittedAt).split(",")[0] ?? "—"} sub={reviewEnds === null ? "Reading review window…" : `Review closed ${timeText(reviewEnds)}`} />
         <Tile label="Revision" value={state.order.revision.toString()} sub="Settlements bind this revision" />
       </section>

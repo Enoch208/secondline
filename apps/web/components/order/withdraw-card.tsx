@@ -11,10 +11,12 @@ import { TxStatus } from "@/components/ui/tx-status";
 import { checkedGas } from "@/lib/checked-gas";
 import { escrowCalls } from "@/lib/escrow-calls";
 import { useEscrowCalls } from "@/lib/escrow-context";
+import { useAssetInfo } from "@/lib/use-asset-info";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
 export function WithdrawCard({ asset, version }: { readonly asset: Address; readonly version: string }) {
   const connection = useConnection();
+  const info = useAssetInfo(asset);
   const write = useEscrowWrite();
   const calls = useEscrowCalls();
   const credit = useReadContract({
@@ -31,7 +33,7 @@ export function WithdrawCard({ asset, version }: { readonly asset: Address; read
     <Card radius={12} className="flex flex-wrap items-center justify-between gap-3 bg-orv-inverse p-5 text-white">
       <div>
         <p className="t-label opacity-90">Ready to withdraw</p>
-        <p className="tnum mt-1 text-[24px] font-medium tracking-[-0.04em]">{amountText(credit.data, asset)}</p>
+        <p className="tnum mt-1 text-[24px] font-medium tracking-[-0.04em]">{amountText(credit.data, info)}</p>
         <p className="t-micro opacity-70">Across all your orders in this asset. Only your wallet can withdraw it.</p>
       </div>
       <div className="flex flex-col items-end gap-2">

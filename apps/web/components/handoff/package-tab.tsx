@@ -8,6 +8,7 @@ import { Card, OrvButton } from "@/components/orv";
 import { Field, TextArea } from "@/components/ui/field";
 import { downloadJson, sha256Hex } from "@/lib/download";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { useAssetInfo } from "@/lib/use-asset-info";
 
 import { amountText } from "../orders/status";
 
@@ -20,6 +21,7 @@ export function PackageTab({ order, milestones, contract, chainId, preselect }: 
   readonly chainId: number;
   readonly preselect: number | null;
 }) {
+  const info = useAssetInfo(order.asset);
   const open = milestones.filter((m) => m.status === "Open");
   const [selected, setSelected] = useState<number[]>(preselect === null ? [] : [preselect]);
   const [summary, setSummary] = useState("");
@@ -48,7 +50,7 @@ export function PackageTab({ order, milestones, contract, chainId, preselect }: 
           <label key={m.id} className="flex items-center gap-3 text-[13px]">
             <input type="checkbox" checked={selected.includes(m.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, m.id] : selected.filter((id) => id !== m.id))} />
             <span className="font-mono">{milestoneLabel(m.id)}</span>
-            <span>{amountText(m.amount, order.asset)}</span>
+            <span>{amountText(m.amount, info)}</span>
             <span className="font-mono text-[12px] text-orv-ink-2">{m.assignee.slice(0, 8)}…</span>
           </label>
         ))}

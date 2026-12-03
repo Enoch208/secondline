@@ -9,8 +9,8 @@ import { Banner } from "@/components/orders/notice";
 import { Card, OrvButton } from "@/components/orv";
 import { Field, TextInput } from "@/components/ui/field";
 import { downloadJson, localInput, toUnixSeconds } from "@/lib/download";
-import { assetInfo } from "@/lib/escrow";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { useAssetInfo } from "@/lib/use-asset-info";
 import { useWriteBlocker } from "@/lib/use-escrow-write";
 import { maxQuoteHours } from "@/lib/verify-quote";
 
@@ -30,7 +30,7 @@ export function QuoteTab({ order, milestones, contract, chainId }: { readonly or
   const connection = useConnection();
   const blocker = useWriteBlocker();
   const sign = useSignTypedData();
-  const info = assetInfo(order.asset);
+  const info = useAssetInfo(order.asset);
   const [manifest, setManifest] = useState<HandoffManifest | null>(null);
   const [terms, setTerms] = useState<Terms>({});
   const [expiryHours, setExpiryHours] = useState("24");

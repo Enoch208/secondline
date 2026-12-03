@@ -1,17 +1,20 @@
 "use client";
 
+import { NATIVE_ASSET } from "@secondline/protocol";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Chip } from "@/components/orv";
 import { EscrowProvider } from "@/lib/escrow-context";
 import { orderPath, type OrderRef } from "@/lib/routes";
+import { useAssetInfo } from "@/lib/use-asset-info";
 import { useOrder } from "@/lib/use-order";
 
 import { amountText, OrderStatusText } from "./status";
 
 function Row({ reference }: { readonly reference: OrderRef }) {
   const state = useOrder(reference.id);
+  const info = useAssetInfo(state.status === "ready" ? state.order.asset : NATIVE_ASSET);
   const router = useRouter();
   const href = orderPath(reference.version, reference.id);
   return (
@@ -27,8 +30,8 @@ function Row({ reference }: { readonly reference: OrderRef }) {
       {state.status === "ready" ? (
         <>
           <td><OrderStatusText status={state.order.status} /></td>
-          <td className="text-right">{amountText(state.order.funded, state.order.asset)}</td>
-          <td className="text-right">{amountText(state.order.remaining, state.order.asset)}</td>
+          <td className="text-right">{amountText(state.order.funded, info)}</td>
+          <td className="text-right">{amountText(state.order.remaining, info)}</td>
           <td className="text-right">{state.order.terminalCount}/{state.order.milestoneCount}</td>
           <td className="font-mono text-orv-ink-2">rev {state.order.revision.toString()}</td>
         </>

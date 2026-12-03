@@ -14,6 +14,7 @@ import { checkedGas } from "@/lib/checked-gas";
 import { escrowCalls, v2Call } from "@/lib/escrow-calls";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
+import { useAssetInfo } from "@/lib/use-asset-info";
 import { checkQuote } from "@/lib/verify-quote";
 
 import { JsonImport } from "./json-import";
@@ -23,6 +24,7 @@ export function ExecuteTab({ order, milestones, contract, chainId, clock, onDone
   readonly order: OrderView; readonly milestones: readonly MilestoneView[]; readonly contract: Address; readonly chainId: number; readonly clock: Clock | null; readonly onDone: () => void;
 }) {
   const write = useEscrowWrite();
+  const info = useAssetInfo(order.asset);
   const [quote, setQuote] = useState<SignedQuote | null>(null);
   const [signatureProblems, setSignatureProblems] = useState<string[]>([]);
   useEffect(() => {
@@ -55,7 +57,7 @@ export function ExecuteTab({ order, milestones, contract, chainId, clock, onDone
       {problems.map((problem) => <Banner key={problem} tone="danger">{problem}</Banner>)}
       {check !== null && problems.length === 0 ? (
         <p className="text-[13px] leading-[1.5]">
-          Same order, revision {order.revision.toString()} → {(order.revision + 1n).toString()}. {amountText(check.savings, order.asset)} returns to you as a withdrawable credit. {check.needsOutgoing ? "Consented delegation." : "Overdue recovery: no outgoing signature needed."}
+          Same order, revision {order.revision.toString()} → {(order.revision + 1n).toString()}. {amountText(check.savings, info)} returns to you as a withdrawable credit. {check.needsOutgoing ? "Consented delegation." : "Overdue recovery: no outgoing signature needed."}
         </p>
       ) : null}
       <div className="flex flex-col items-start gap-2">

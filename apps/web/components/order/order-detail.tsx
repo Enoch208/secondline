@@ -12,6 +12,7 @@ import { Tile, TileSkeleton } from "@/components/pages/Tile";
 import { CopyHex } from "@/components/ui/mono";
 import { QieName } from "@/components/ui/qie-name";
 import { orderActions } from "@/lib/actions";
+import { assetInfo } from "@/lib/assets";
 import { deployments } from "@/lib/deployment";
 import { useEscrowTarget } from "@/lib/escrow-context";
 import { roleOf } from "@/lib/order-model";
@@ -45,6 +46,7 @@ export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
   if (state.status === "error") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="danger">{`Could not read this order from ${deployments.chain.name}: ${state.message}`}</Banner></>);
   if (state.status === "loading" || target === null) return shell(<><PageHeader title={`Order #${orderId}`} description="Reading from chain…" /><TileSkeleton /></>);
   const { order, milestones, refetch } = state;
+  const info = assetInfo(target.chain, order.asset);
   const role = roleOf(order, milestones, connection.address);
   const version = `${order.revision}:${order.terminalCount}`;
   return shell(
@@ -70,10 +72,10 @@ export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
         }
       />
       <section aria-label="Balances" className="grid grid-cols-4 gap-3 max-[1199.98px]:grid-cols-2">
-        <Tile accent label="In escrow" value={amountText(order.remaining, order.asset)} sub="Unfinished milestones only" />
-        <Tile label="Paid to providers" value={amountText(order.providerAllocated, order.asset)} sub="Allocated as withdrawable credit" />
-        <Tile label="Credited to customer" value={amountText(order.customerRefundAllocated, order.asset)} sub="Refunds and handoff savings" />
-        <Tile label="Funded" value={amountText(order.funded, order.asset)} sub={`Revision ${order.revision} · ${order.terminalCount}/${order.milestoneCount} done`} />
+        <Tile accent label="In escrow" value={amountText(order.remaining, info)} sub="Unfinished milestones only" />
+        <Tile label="Paid to providers" value={amountText(order.providerAllocated, info)} sub="Allocated as withdrawable credit" />
+        <Tile label="Credited to customer" value={amountText(order.customerRefundAllocated, info)} sub="Refunds and handoff savings" />
+        <Tile label="Funded" value={amountText(order.funded, info)} sub={`Revision ${order.revision} · ${order.terminalCount}/${order.milestoneCount} done`} />
       </section>
       <WithdrawCard asset={order.asset} version={version} />
       <OrderActions order={order} actions={connection.address === undefined || clock === null ? [] : orderActions(order, connection.address, clock.now)} onDone={refetch} />

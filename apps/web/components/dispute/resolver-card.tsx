@@ -12,6 +12,7 @@ import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
 import { escrowCalls } from "@/lib/escrow-calls";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { useAssetInfo } from "@/lib/use-asset-info";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
 export function splitFromPercent(amount: bigint, percent: number): bigint {
@@ -20,6 +21,7 @@ export function splitFromPercent(amount: bigint, percent: number): bigint {
 }
 
 export function ResolverCard({ order, milestone, onDone }: { readonly order: OrderView; readonly milestone: MilestoneView; readonly onDone: () => void }) {
+  const info = useAssetInfo(order.asset);
   const write = useEscrowWrite();
   const [percent, setPercent] = useState(50);
   const [note, setNote] = useState("");
@@ -42,8 +44,8 @@ export function ResolverCard({ order, milestone, onDone }: { readonly order: Ord
         <input type="range" min={0} max={100} value={percent} onChange={(e) => setPercent(Number(e.target.value))} className="accent-[hsl(var(--primary))]" />
       </Field>
       <div className="grid grid-cols-2 gap-3 text-[13px]">
-        <div className="orv-sq orv-sq-12 bg-background p-3"><p className="text-orv-ink-2">Provider receives</p><p className="tnum mt-1 text-[20px] font-medium">{amountText(providerAmount, order.asset)}</p></div>
-        <div className="orv-sq orv-sq-12 bg-background p-3"><p className="text-orv-ink-2">Customer receives</p><p className="tnum mt-1 text-[20px] font-medium">{amountText(milestone.amount - providerAmount, order.asset)}</p></div>
+        <div className="orv-sq orv-sq-12 bg-background p-3"><p className="text-orv-ink-2">Provider receives</p><p className="tnum mt-1 text-[20px] font-medium">{amountText(providerAmount, info)}</p></div>
+        <div className="orv-sq orv-sq-12 bg-background p-3"><p className="text-orv-ink-2">Customer receives</p><p className="tnum mt-1 text-[20px] font-medium">{amountText(milestone.amount - providerAmount, info)}</p></div>
       </div>
       <Field label="Reasoning" hint="Saved to a resolution file you share with both parties. Only its hash goes on chain.">
         <TextArea value={note} onChange={(e) => setNote(e.target.value)} maxLength={4000} />

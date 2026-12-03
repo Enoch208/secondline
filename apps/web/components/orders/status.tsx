@@ -1,6 +1,5 @@
 import { formatAmount, type MilestoneStatus, type OrderStatus } from "@secondline/protocol";
-import type { Address } from "viem";
-import { assetInfo } from "@/lib/escrow";
+import type { AssetInfo } from "@/lib/assets";
 import { Chip, StatusText, type ChipTone } from "@/components/orv";
 
 const orderTones: Record<OrderStatus, ChipTone> = {
@@ -47,13 +46,12 @@ export function MilestoneChip({ status }: { readonly status: MilestoneStatus }) 
   return <StatusText tone={milestoneTones[status]}>{milestoneLabels[status]}</StatusText>;
 }
 
-export function amountText(value: bigint, asset: Address): string {
-  const info = assetInfo(asset);
+export function amountText(value: bigint, info: AssetInfo): string {
   return formatAmount(value, info.decimals, info.symbol);
 }
 
-export function Amount({ value, asset }: { readonly value: bigint; readonly asset: Address }) {
-  return <span className="tnum">{amountText(value, asset)}</span>;
+export function Amount({ value, info }: { readonly value: bigint; readonly info: AssetInfo }) {
+  return <span className="tnum">{amountText(value, info)}</span>;
 }
 
 const utc = new Intl.DateTimeFormat("en-GB", {
