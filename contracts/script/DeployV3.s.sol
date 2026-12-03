@@ -23,13 +23,13 @@ contract DeployV3 is Script {
         uint256 review = vm.envOr("SECONDLINE_REVIEW_PERIOD", DEFAULT_REVIEW);
         uint256 grace = vm.envOr("SECONDLINE_GRACE_PERIOD", DEFAULT_GRACE);
         uint256 resolution = vm.envOr("SECONDLINE_RESOLUTION_PERIOD", DEFAULT_RESOLUTION);
-        escrow = deploy(token, tokenCap, nativeCap, review, grace, resolution);
+        escrow = deploy(token, nativeCap, tokenCap, review, grace, resolution);
     }
 
     function deploy(
         address token,
-        uint256 tokenCap,
         uint256 nativeCap,
+        uint256 tokenCap,
         uint256 review,
         uint256 grace,
         uint256 resolution

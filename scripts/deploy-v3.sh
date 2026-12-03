@@ -9,13 +9,17 @@ case "$network" in
   *) echo "Unknown network: $network" >&2; exit 64 ;;
 esac
 
+if [ "$network" = mainnet ]; then
+  unset ETH_PASSWORD ETH_KEYSTORE
+  account="${SECONDLINE_ACCOUNT:?set SECONDLINE_ACCOUNT to a cast keystore account name}"
+  sender="${SECONDLINE_SENDER:?set SECONDLINE_SENDER to the keystore address}"
+fi
+
 [ "$(cast chain-id --rpc-url "$rpc")" = "$chain_id" ] || { echo "RPC $rpc is not chain $chain_id" >&2; exit 65; }
 cd "$root/contracts"
 forge build
 
 if [ "$network" = mainnet ]; then
-  account="${SECONDLINE_ACCOUNT:?set SECONDLINE_ACCOUNT to a cast keystore account name}"
-  sender="${SECONDLINE_SENDER:?set SECONDLINE_SENDER to the keystore address}"
   balance="$(cast balance --rpc-url "$rpc" "$sender")"
   [ "$balance" != "0" ] || { echo "$sender has no QIE on mainnet. Fund it first." >&2; exit 65; }
   export SECONDLINE_TOKEN=0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5

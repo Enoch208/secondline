@@ -17,22 +17,16 @@ contract DeployV3ScriptTest is Test {
         deployCodeTo("MockToken.sol:MockToken", QUSDC);
     }
 
-    function _expectPin(string memory field, address token, uint256 tokenCap, uint256 nativeCap, uint256[3] memory p)
+    function _expectPin(string memory field, address token, uint256 nativeCap, uint256 tokenCap, uint256[3] memory p)
         private
     {
         vm.expectRevert(abi.encodeWithSelector(DeployV3.MainnetPinMismatch.selector, field));
-        script.deploy(token, tokenCap, nativeCap, p[0], p[1], p[2]);
+        script.deploy(token, nativeCap, tokenCap, p[0], p[1], p[2]);
     }
 
     function test_mainnetDeploysWithPins() public {
         _mainnet();
-        vm.setEnv("SECONDLINE_TOKEN", "0x3F43DA82eC9A4f5285F10FaF1F26EcA7319E5DA5");
-        vm.setEnv("SECONDLINE_TOKEN_CAP", "500000000");
-        vm.setEnv("SECONDLINE_NATIVE_CAP", "100000000000000000000");
-        vm.setEnv("SECONDLINE_REVIEW_PERIOD", "172800");
-        vm.setEnv("SECONDLINE_GRACE_PERIOD", "86400");
-        vm.setEnv("SECONDLINE_RESOLUTION_PERIOD", "1209600");
-        SecondlineEscrowV3 escrow = script.run();
+        SecondlineEscrowV3 escrow = script.deploy(QUSDC, 100 ether, 500_000_000, 48 hours, 24 hours, 14 days);
         assertEq(escrow.token(), QUSDC);
         assertEq(escrow.capOf(QUSDC), 500_000_000);
         assertEq(escrow.capOf(address(0)), 100 ether);
@@ -55,26 +49,26 @@ contract DeployV3ScriptTest is Test {
 
     function test_mainnetRejectsWrongToken() public {
         _mainnet();
-        _expectPin("token", address(1), 500_000_000, 100 ether, [uint256(48 hours), 24 hours, 14 days]);
+        _expectPin("token", address(1), 100 ether, 500_000_000, [uint256(48 hours), 24 hours, 14 days]);
     }
 
     function test_mainnetRejectsWrongCaps() public {
         _mainnet();
-        _expectPin("tokenCap", QUSDC, 500_000_001, 100 ether, [uint256(48 hours), 24 hours, 14 days]);
-        _expectPin("nativeCap", QUSDC, 500_000_000, 5 ether, [uint256(48 hours), 24 hours, 14 days]);
+        _expectPin("tokenCap", QUSDC, 100 ether, 500_000_001, [uint256(48 hours), 24 hours, 14 days]);
+        _expectPin("nativeCap", QUSDC, 5 ether, 500_000_000, [uint256(48 hours), 24 hours, 14 days]);
     }
 
     function test_mainnetRejectsWrongPeriods() public {
         _mainnet();
-        _expectPin("review", QUSDC, 500_000_000, 100 ether, [uint256(600), 24 hours, 14 days]);
-        _expectPin("grace", QUSDC, 500_000_000, 100 ether, [uint256(48 hours), 300, 14 days]);
-        _expectPin("resolution", QUSDC, 500_000_000, 100 ether, [uint256(48 hours), 24 hours, 60]);
+        _expectPin("review", QUSDC, 100 ether, 500_000_000, [uint256(600), 24 hours, 14 days]);
+        _expectPin("grace", QUSDC, 100 ether, 500_000_000, [uint256(48 hours), 300, 14 days]);
+        _expectPin("resolution", QUSDC, 100 ether, 500_000_000, [uint256(48 hours), 24 hours, 60]);
     }
 
     function test_testnetAllowsOtherTerms() public {
         vm.chainId(1983);
         deployCodeTo("MockToken.sol:MockToken", QUSDC);
-        SecondlineEscrowV3 escrow = script.deploy(QUSDC, 1_000_000, 5 ether, 600, 300, 120);
+        SecondlineEscrowV3 escrow = script.deploy(QUSDC, 5 ether, 1_000_000, 600, 300, 120);
         assertEq(escrow.reviewPeriod(), 600);
         assertEq(escrow.resolutionPeriod(), 120);
     }

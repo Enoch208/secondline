@@ -19,21 +19,36 @@ block="$(cast to-dec "$(echo "$receipt" | jq -r '.blockNumber')")"
 deployer="$(echo "$receipt" | jq -r '.from')"
 [ "$(cast chain-id --rpc-url "$rpc")" = "$chain_id" ] || { echo "RPC is not chain $chain_id" >&2; exit 65; }
 code_hash="$(cast code --rpc-url "$rpc" "$address" | cast keccak)"
-view() { cast call --rpc-url "$rpc" "$address" "$@" | awk '{print $1}'; }
+view() {
+  local out
+  out="$(cast call --rpc-url "$rpc" "$address" "$@")" || { echo "Reading $1 from $address failed" >&2; exit 65; }
+  out="$(echo "$out" | awk '{print $1}')"
+  [ -n "$out" ] || { echo "Reading $1 from $address returned nothing" >&2; exit 65; }
+  echo "$out"
+}
+zero=0x0000000000000000000000000000000000000000
 token="$(cast to-check-sum-address "$(view 'token()(address)')")"
-commit="$(git -C "$root" rev-parse --verify -q HEAD || echo uncommitted)"
+native_cap="$(view 'capOf(address)(uint256)' "$zero")"
+token_cap="$(view 'capOf(address)(uint256)' "$token")"
+review="$(view 'reviewPeriod()(uint64)')"
+grace="$(view 'gracePeriod()(uint64)')"
+resolution="$(view 'resolutionPeriod()(uint64)')"
+max_milestones="$(view 'maxMilestones()(uint16)')"
+domain="$(view 'domainSeparator()(bytes32)')"
 checksummed="$(cast to-check-sum-address "$address")"
+domain_type="$(cast keccak 'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)')"
+expected_domain="$(cast keccak "$(cast abi-encode 'f(bytes32,bytes32,bytes32,uint256,address)' \
+  "$domain_type" "$(cast keccak SECONDLINE)" "$(cast keccak 3)" "$chain_id" "$checksummed")")"
+[ "$domain" = "$expected_domain" ] || { echo "On-chain domainSeparator $domain is not the v3 domain $expected_domain" >&2; exit 65; }
+commit="$(git -C "$root" rev-parse --verify -q HEAD || echo uncommitted)"
 
 mkdir -p "$root/deployments"
 jq -n \
   --argjson chainId "$chain_id" --arg escrow "$checksummed" --arg tx "$tx" --argjson block "$block" \
   --arg deployer "$deployer" --arg codeHash "$code_hash" --arg commit "$commit" --arg explorer "$explorer" \
-  --arg token "$token" \
-  --arg nativeCap "$(view 'capOf(address)(uint256)' 0x0000000000000000000000000000000000000000)" \
-  --arg tokenCap "$(view 'capOf(address)(uint256)' "$token")" \
-  --arg review "$(view 'reviewPeriod()(uint64)')" --arg grace "$(view 'gracePeriod()(uint64)')" \
-  --arg resolution "$(view 'resolutionPeriod()(uint64)')" \
-  --arg maxMilestones "$(view 'maxMilestones()(uint16)')" --arg recordedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  --arg token "$token" --arg nativeCap "$native_cap" --arg tokenCap "$token_cap" \
+  --arg review "$review" --arg grace "$grace" --arg resolution "$resolution" \
+  --arg maxMilestones "$max_milestones" --arg recordedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   '{chainId: $chainId, escrow: $escrow, deployTx: $tx, deployBlock: $block, deployer: $deployer,
     runtimeCodeKeccak: $codeHash, commit: $commit, compiler: "solc 0.8.28", evmVersion: "paris", optimizerRuns: 200,
     domainVersion: "3", nativeAsset: "0x0000000000000000000000000000000000000000", nativeCap: $nativeCap,
