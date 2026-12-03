@@ -15,7 +15,7 @@ import { escrowCalls, v3Call } from "@/lib/escrow-calls";
 import { useEscrowCalls } from "@/lib/escrow-context";
 import { useAssetInfo } from "@/lib/use-asset-info";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
-import { withdrawRecipientProblem } from "@/lib/withdraw";
+import { sendReady, withdrawRecipientProblem } from "@/lib/withdraw";
 
 export function WithdrawRow({ asset, version }: { readonly asset: Address; readonly version: string }) {
   const connection = useConnection();
@@ -24,7 +24,7 @@ export function WithdrawRow({ asset, version }: { readonly asset: Address; reado
   const calls = useEscrowCalls();
   const [sending, setSending] = useState(false);
   const [recipient, setRecipient] = useState("");
-  const [checked, setChecked] = useState(false);
+  const [confirmedFor, setConfirmedFor] = useState<string | null>(null);
   const credit = useReadContract({
     address: calls?.common.address,
     abi: escrowCommonAbi,
@@ -35,10 +35,21 @@ export function WithdrawRow({ asset, version }: { readonly asset: Address; reado
     scopeKey: version,
   });
   if (connection.address === undefined || calls === null || credit.data === undefined || credit.data === 0n) return null;
-  const account = connection.address;
-  const problem = recipient.trim() === "" ? null : withdrawRecipientProblem(recipient, account, calls.common.address);
-  const valid = recipient.trim() !== "" && problem === null;
-  const finish = () => credit.refetch();
+  const escrow = calls.common.address;
+  const trimmed = recipient.trim();
+  const problem = trimmed === "" ? null : withdrawRecipientProblem(recipient, escrow);
+  const valid = trimmed !== "" && problem === null;
+  const ready = sendReady(recipient, confirmedFor, escrow);
+  const blocked = write.blocker !== null;
+  const closeForm = () => {
+    setSending(false);
+    setRecipient("");
+    setConfirmedFor(null);
+  };
+  const finish = (receipt: unknown) => {
+    if (receipt !== null) closeForm();
+    return credit.refetch();
+  };
   const withdraw = () =>
     void write
       .run(async ({ config, target, account: sender }) => {
@@ -46,10 +57,10 @@ export function WithdrawRow({ asset, version }: { readonly asset: Address; reado
         const gas = await checkedGas(config, request);
         return () => writeContract(config, { ...request, gas });
       })
-      .then(finish);
+      .then(() => credit.refetch());
   const send = () => {
     const to = recipient.trim();
-    if (!isAddress(to)) return;
+    if (!isAddress(to) || withdrawRecipientProblem(to, escrow) !== null) return;
     void write
       .run(async ({ config, target, account: sender }) => {
         const { request } = await simulateContract(config, { ...v3Call(escrowCalls(target).versioned), account: sender, functionName: "withdrawTo", args: [asset, to] });
@@ -67,27 +78,29 @@ export function WithdrawRow({ asset, version }: { readonly asset: Address; reado
           <p className="t-micro opacity-70">Across all your orders in this asset. Only your wallet can withdraw it.</p>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <OrvButton size="sm" pending={write.busy} onClick={withdraw}>Withdraw</OrvButton>
+          <OrvButton size="sm" pending={write.busy} disabled={blocked} onClick={withdraw}>Withdraw</OrvButton>
           {calls.versioned.version === "v3" && !sending ? (
-            <OrvButton size="sm" variant="secondary" onClick={() => setSending(true)}>Send to another address</OrvButton>
+            <OrvButton size="sm" variant="secondary" disabled={blocked} onClick={() => setSending(true)}>Send to another address</OrvButton>
           ) : null}
         </div>
       </div>
       {sending ? (
-        <div className="flex flex-col gap-3 text-orv-ink">
+        <div className="flex flex-col gap-3">
           <Field label="Recipient address" error={problem ?? undefined}>
             <TextInput value={recipient} onChange={(event) => setRecipient(event.target.value)} spellCheck={false} autoComplete="off" invalid={problem !== null} placeholder="0x…" />
           </Field>
-          {valid ? <p className="break-all font-mono text-[12px] text-white">{`${amountText(credit.data, info)} to ${recipient.trim()}`}</p> : null}
+          {valid ? <p className="break-all font-mono text-[12px] text-white">{`${amountText(credit.data, info)} to ${trimmed}`}</p> : null}
           <label className="flex items-center gap-2 text-[13px] text-white">
-            <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
+            <input type="checkbox" disabled={!valid} checked={confirmedFor === trimmed && valid} onChange={(event) => setConfirmedFor(event.target.checked ? trimmed : null)} />
             I checked every character of this address
           </label>
-          <div>
-            <OrvButton size="sm" pending={write.busy} disabled={!valid || !checked} onClick={send}>Send</OrvButton>
+          <div className="flex gap-2">
+            <OrvButton size="sm" pending={write.busy} disabled={!ready || blocked} onClick={send}>Send</OrvButton>
+            <OrvButton size="sm" variant="secondary" disabled={write.busy} onClick={closeForm}>Cancel</OrvButton>
           </div>
         </div>
       ) : null}
+      {blocked ? <p className="t-micro opacity-70">{write.blocker}</p> : null}
       <TxStatus phase={write.phase} />
     </Card>
   );

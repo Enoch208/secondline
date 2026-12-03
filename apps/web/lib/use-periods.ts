@@ -31,7 +31,7 @@ export function useClockState(): ClockState {
     query: { enabled: v3 !== undefined },
   });
   const failed = reads.error ?? resolution.error;
-  if (failed !== null) return { clock: null, error: `Could not read the escrow's timing rules: ${failed.message}` };
+  if (failed !== null) return { clock: null, error: `Could not read the escrow's timing rules: ${failed.message.split("\n")[0]}` };
   if (now === null || reads.data === undefined || calls === null) return { clock: null, error: null };
   const periods = { now, review: BigInt(reads.data[0]), grace: BigInt(reads.data[1]) };
   if (calls.versioned.version === "v2") return { clock: { ...periods, reviewFrom: "submission", resolution: null }, error: null };
