@@ -87,7 +87,11 @@ jobs:
           SECONDLINE_REVIEW_PERIOD: "300"
           SECONDLINE_GRACE_PERIOD: "120"
         run: forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 --broadcast
-      - name: Run the handoff scenario against the deployed contract
+      - name: Deploy the v3 escrow with a mock token
+        working-directory: contracts
+        run: forge script script/DeployLocalV3.s.sol --rpc-url http://127.0.0.1:8545 --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 --broadcast
+      - name: Run the v2 and v3 scenarios against the deployed contracts
         run: |
-          address="$(jq -r '.transactions[0].contractAddress' contracts/broadcast/Deploy.s.sol/31337/run-latest.json)"
-          SECONDLINE_E2E_ESCROW="$address" pnpm --filter @secondline/protocol e2e
+          v2="$(jq -r '.transactions[0].contractAddress' contracts/broadcast/Deploy.s.sol/31337/run-latest.json)"
+          deployed() { jq -r --arg name "$1" '.transactions[] | select(.transactionType == "CREATE" and .contractName == $name) | .contractAddress' contracts/broadcast/DeployLocalV3.s.sol/31337/run-latest.json; }
+          SECONDLINE_E2E_ESCROW="$v2" SECONDLINE_E2E_ESCROW_V3="$(deployed SecondlineEscrowV3)" SECONDLINE_E2E_TOKEN="$(deployed MockToken)" pnpm --filter @secondline/protocol e2e

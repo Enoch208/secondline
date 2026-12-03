@@ -4,11 +4,20 @@ import { privateKeyToAccount } from "viem/accounts";
 import { readFileSync } from "node:fs";
 
 import { escrowAbi } from "../src/abi";
+import { escrowV3Abi } from "../src/abi-v3";
 import { chainById, localChain } from "../src/chains";
 
 export const chain = chainById(Number(process.env.SECONDLINE_E2E_CHAIN ?? localChain.id)) ?? localChain;
 export const rpc = process.env.SECONDLINE_E2E_RPC ?? chain.rpcUrls.default.http[0] ?? "http://127.0.0.1:8545";
 export const escrow: Address | undefined = process.env.SECONDLINE_E2E_ESCROW === undefined ? undefined : getAddress(process.env.SECONDLINE_E2E_ESCROW.toLowerCase());
+
+function addressFrom(name: string): Address | undefined {
+  const value = process.env[name];
+  return value === undefined ? undefined : getAddress(value.toLowerCase());
+}
+
+export const escrowV3: Address | undefined = addressFrom("SECONDLINE_E2E_ESCROW_V3");
+export const tokenAddress: Address | undefined = addressFrom("SECONDLINE_E2E_TOKEN");
 
 const anvilKeys = {
   customer: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
@@ -81,3 +90,41 @@ export const read = {
   milestone: (id: bigint, m: number) => publicClient.readContract({ address: target(), abi: escrowAbi, functionName: "getMilestone", args: [id, m] }),
   claimable: (who: Address) => publicClient.readContract({ address: target(), abi: escrowAbi, functionName: "claimable", args: ["0x0000000000000000000000000000000000000000", who] }),
 };
+
+function targetV3(): Address {
+  if (escrowV3 === undefined) throw new Error("Set SECONDLINE_E2E_ESCROW_V3");
+  return escrowV3;
+}
+
+function tokenTarget(): Address {
+  if (tokenAddress === undefined) throw new Error("Set SECONDLINE_E2E_TOKEN");
+  return tokenAddress;
+}
+
+const erc20Abi = [
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "owner", type: "address" }, { name: "spender", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "value", type: "uint256" }], outputs: [{ type: "bool" }] },
+] as const;
+
+export const tokenCall = { address: tokenAddress ?? "0x0000000000000000000000000000000000000000", abi: erc20Abi } as const;
+
+export const readV3 = {
+  order: (id: bigint) => publicClient.readContract({ address: targetV3(), abi: escrowV3Abi, functionName: "getOrder", args: [id] }),
+  milestone: (id: bigint, m: number) => publicClient.readContract({ address: targetV3(), abi: escrowV3Abi, functionName: "getMilestone", args: [id, m] }),
+  claimable: (who: Address) => publicClient.readContract({ address: targetV3(), abi: escrowV3Abi, functionName: "claimable", args: [tokenTarget(), who] }),
+  shortfall: () => publicClient.readContract({ address: targetV3(), abi: escrowV3Abi, functionName: "shortfall", args: [tokenTarget()] }),
+  balance: (who: Address) => publicClient.readContract({ ...tokenCall, address: tokenTarget(), functionName: "balanceOf", args: [who] }),
+  allowance: (who: Address) => publicClient.readContract({ ...tokenCall, address: tokenTarget(), functionName: "allowance", args: [who, targetV3()] }),
+};
+
+export async function createdOrderIdV3(hash: Hash): Promise<bigint> {
+  const receipt = await confirm(hash);
+  const [created] = parseEventLogs({ abi: escrowV3Abi, logs: receipt.logs, eventName: "OrderCreated" });
+  if (created === undefined) throw new Error("No OrderCreated event");
+  return created.args.orderId;
+}
+
+export async function approveExact(name: "customer", amount: bigint, gas?: bigint): Promise<Hash> {
+  return walletOf(name).writeContract({ ...tokenCall, address: tokenTarget(), functionName: "approve", args: [targetV3(), amount], ...(gas === undefined ? {} : { gas }) });
+}
