@@ -7,7 +7,7 @@ import { getPublicClient } from "wagmi/actions";
 import { deployments, type EscrowTarget } from "./deployment";
 import { useEscrowTarget } from "./escrow-context";
 import { classifyTxError } from "./tx-errors";
-import { settleBroadcast, unknownOutcomeMessage, type TxPhase } from "./tx-phase";
+import { replacedMessage, settleBroadcast, unknownOutcomeMessage, type TxPhase } from "./tx-phase";
 
 export type { TxPhase } from "./tx-phase";
 
@@ -32,7 +32,7 @@ export function useEscrowWrite() {
   const blocker = useWriteBlocker();
   const [phase, setPhase] = useState<TxPhase>({ kind: "idle" });
   const busy = phase.kind === "simulating" || phase.kind === "signing" || phase.kind === "pending";
-  const unresolved = phase.kind === "unknown" ? unknownOutcomeMessage : null;
+  const unresolved = phase.kind !== "unknown" ? null : phase.message === replacedMessage ? replacedMessage : unknownOutcomeMessage;
   const writeBlocker = unresolved ?? blocker;
 
   async function broadcast(prepare: Prepare, escrow: EscrowTarget, account: Address): Promise<Hash | null> {

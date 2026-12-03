@@ -5,9 +5,11 @@ import { useMemo, useState } from "react";
 import type { Address } from "viem";
 import { useConnection, useReadContract, useReadContracts } from "wagmi";
 
+import { Banner } from "@/components/orders/notice";
 import { Card, OrvButton } from "@/components/orv";
 import { assetInfo } from "@/lib/assets";
 import { deployments } from "@/lib/deployment";
+import { firstLine } from "@/lib/shortfall";
 import { useEscrowCalls, useEscrowTarget } from "@/lib/escrow-context";
 import { useFundingBlocks, useTokenOption } from "@/lib/use-funding";
 
@@ -45,6 +47,7 @@ function useChainTerms(asset: Address) {
     review: data === undefined ? null : BigInt(data[0]),
     grace: data === undefined ? null : BigInt(data[1]),
     resolution: resolution.data === undefined ? null : BigInt(resolution.data),
+    error: periods.error ?? resolution.error,
   };
 }
 
@@ -83,6 +86,7 @@ export function CreateOrder() {
   };
   return (
     <div className="flex flex-col gap-4">
+      {terms.error === null ? null : <Banner tone="danger">{`Could not read the escrow's timing rules: ${firstLine(terms.error.message)}`}</Banner>}
       <Stepper step={step} onStep={setStep} reachable={stepClean(0) ? (stepClean(1) ? 2 : 1) : 0} />
       {step === 2 ? (
         <ReviewStep checked={checked} asset={asset} reviewSeconds={terms.review} graceSeconds={terms.grace} resolutionSeconds={terms.resolution} />

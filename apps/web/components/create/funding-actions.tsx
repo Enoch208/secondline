@@ -14,6 +14,7 @@ import { downloadJson } from "@/lib/download";
 import { sameAddress } from "@/lib/escrow";
 import { escrowCalls } from "@/lib/escrow-calls";
 import { useEscrowTarget } from "@/lib/escrow-context";
+import { assertFundable } from "@/lib/funding-guard";
 import { fundingPlan, largerAllowance } from "@/lib/funding";
 import { orderPath } from "@/lib/routes";
 import { useEscrowWrite, type TxPhase } from "@/lib/use-escrow-write";
@@ -57,6 +58,7 @@ export function FundingActions({ checked, asset }: { readonly checked: Checked; 
     const token = ready.args.asset;
     const amount = checked.total;
     const receipt = await approval.run(async ({ config, target: escrow, account }) => {
+      await assertFundable(config, escrow, asset);
       const { request } = await simulateContract(config, { address: token, abi: erc20Abi, chainId: escrow.chain.id, account, functionName: "approve", args: [escrow.address, amount] });
       const gas = await checkedGas(config, request);
       return () => writeContract(config, { ...request, gas });
@@ -68,6 +70,7 @@ export function FundingActions({ checked, asset }: { readonly checked: Checked; 
     if (ready === null) return;
     const native = sameAddress(ready.args.asset, NATIVE_ASSET);
     const receipt = await funding.run(async ({ config, target: escrow, account }) => {
+      await assertFundable(config, escrow, asset);
       const value = native ? checked.total : undefined;
       const { request } = await simulateContract(config, { ...escrowCalls(escrow).common, account, functionName: "createOrder", args: [ready.args], value });
       const gas = await checkedGas(config, request);
