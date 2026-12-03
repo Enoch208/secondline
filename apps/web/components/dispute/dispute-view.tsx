@@ -8,8 +8,8 @@ import { amountText, MilestoneChip, timeText } from "@/components/orders/status"
 import { PageHeader } from "@/components/pages/PageHeader";
 import { Tile, TileSkeleton } from "@/components/pages/Tile";
 import { CopyHex } from "@/components/ui/mono";
-import { deployment } from "@/lib/deployment";
-import { escrow } from "@/lib/escrow";
+import { deployments } from "@/lib/deployment";
+import { useEscrowTarget } from "@/lib/escrow-context";
 import { useClock } from "@/lib/use-periods";
 import { useOrder } from "@/lib/use-order";
 
@@ -18,11 +18,12 @@ import { ResolverCard } from "./resolver-card";
 
 export function DisputeView({ orderId, milestoneId }: { readonly orderId: bigint; readonly milestoneId: number }) {
   const connection = useConnection();
+  const target = useEscrowTarget();
   const state = useOrder(orderId);
   const clock = useClock();
   const title = `Dispute · order #${orderId} · ${milestoneLabel(milestoneId)}`;
   const shell = (body: React.ReactNode) => <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6 p-6 max-[809.98px]:p-4"><PageHeader title={title} description="A named resolver can split only this disputed milestone. Nothing else in the order is reachable from here." />{body}</div>;
-  if (state.status === "unavailable" || escrow === null) return shell(<Banner tone="warning">{deployment.status === "missing" ? deployment.reason : "Escrow unavailable."}</Banner>);
+  if (state.status === "unavailable" || target === null) return shell(<Banner tone="warning">{deployments.reason}</Banner>);
   if (state.status === "missing") return shell(<Banner tone="warning">No order exists with this ID on this contract.</Banner>);
   if (state.status === "error") return shell(<Banner tone="danger">{state.message}</Banner>);
   if (state.status === "loading") return shell(<TileSkeleton />);
@@ -47,7 +48,7 @@ export function DisputeView({ orderId, milestoneId }: { readonly orderId: bigint
       ) : (
         <>
           {isResolver ? <ResolverCard order={state.order} milestone={milestone} onDone={state.refetch} /> : null}
-          <MutualCard order={state.order} milestone={milestone} contract={escrow.address} chainId={deployment.chain.id} onDone={state.refetch} />
+          <MutualCard order={state.order} milestone={milestone} contract={target.address} chainId={target.chain.id} onDone={state.refetch} />
           <Banner tone="warning">If the resolver never acts and the parties cannot agree, these funds stay locked. This is a disclosed pilot limitation.</Banner>
         </>
       )}

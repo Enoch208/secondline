@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { usePublicClient } from "wagmi";
 
 import { Card } from "@/components/orv";
-import { deployment } from "@/lib/deployment";
+import { deployments } from "@/lib/deployment";
+import { useEscrowTarget } from "@/lib/escrow-context";
 import { orderTimeline } from "@/lib/logs";
 
 const NAMES: Record<string, string> = {
@@ -23,11 +24,12 @@ const NAMES: Record<string, string> = {
 };
 
 export function Timeline({ orderId, version }: { readonly orderId: bigint; readonly version: string }) {
-  const client = usePublicClient({ chainId: deployment.chain.id });
+  const target = useEscrowTarget();
+  const client = usePublicClient({ chainId: deployments.chain.id });
   const query = useQuery({
-    queryKey: ["timeline", deployment.chain.id, orderId.toString(), version],
-    enabled: deployment.status === "ready" && client !== undefined,
-    queryFn: () => (deployment.status === "ready" && client !== undefined ? orderTimeline(client, deployment.escrow, orderId, deployment.fromBlock) : Promise.resolve([])),
+    queryKey: ["timeline", deployments.chain.id, target?.address, orderId.toString(), version],
+    enabled: target !== null && client !== undefined,
+    queryFn: () => (target !== null && client !== undefined ? orderTimeline(client, target, orderId) : Promise.resolve([])),
   });
   return (
     <Card radius={12} className="p-5">
@@ -37,7 +39,7 @@ export function Timeline({ orderId, version }: { readonly orderId: bigint; reado
       {query.isPending ? <div className="mt-3 h-16 animate-pulse rounded-lg bg-orv-ink-4 motion-reduce:animate-none" /> : null}
       <ol className="mt-4 flex flex-col">
         {query.data?.map((entry) => {
-          const url = explorerTx(deployment.chain, entry.transactionHash);
+          const url = explorerTx(deployments.chain, entry.transactionHash);
           return (
             <li key={entry.key} className="flex items-center gap-3 border-t border-border py-2 text-[13px] first:border-t-0">
               <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />

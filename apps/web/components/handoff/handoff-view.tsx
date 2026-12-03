@@ -6,8 +6,8 @@ import { useConnection } from "wagmi";
 import { Banner } from "@/components/orders/notice";
 import { PageHeader } from "@/components/pages/PageHeader";
 import { TileSkeleton } from "@/components/pages/Tile";
-import { deployment } from "@/lib/deployment";
-import { escrow } from "@/lib/escrow";
+import { deployments } from "@/lib/deployment";
+import { useEscrowTarget } from "@/lib/escrow-context";
 import { useClock } from "@/lib/use-periods";
 import { useOrder } from "@/lib/use-order";
 
@@ -27,6 +27,7 @@ type TabId = (typeof TABS)[number]["id"];
 
 export function HandoffView({ orderId, preselect }: { readonly orderId: bigint; readonly preselect: number | null }) {
   const connection = useConnection();
+  const target = useEscrowTarget();
   const state = useOrder(orderId);
   const clock = useClock();
   const isCustomer = state.status === "ready" && connection.address?.toLowerCase() === state.order.customer.toLowerCase();
@@ -38,12 +39,12 @@ export function HandoffView({ orderId, preselect }: { readonly orderId: bigint; 
     />
   );
   const shell = (body: React.ReactNode) => <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6 p-6 max-[809.98px]:p-4">{header}{body}</div>;
-  if (state.status === "unavailable" || escrow === null) return shell(<Banner tone="warning">{deployment.status === "missing" ? deployment.reason : "Escrow unavailable."}</Banner>);
+  if (state.status === "unavailable" || target === null) return shell(<Banner tone="warning">{deployments.reason}</Banner>);
   if (state.status === "missing") return shell(<Banner tone="warning">No order exists with this ID on this contract.</Banner>);
   if (state.status === "error") return shell(<Banner tone="danger">{state.message}</Banner>);
   if (state.status === "loading") return shell(<TileSkeleton />);
   if (state.order.status !== "Active") return shell(<Banner tone="warning">Only active orders can hand off work.</Banner>);
-  const shared = { order: state.order, milestones: state.milestones, contract: escrow.address, chainId: deployment.chain.id };
+  const shared = { order: state.order, milestones: state.milestones, contract: target.address, chainId: target.chain.id };
   return shell(
     <>
       <div role="tablist" aria-label="Handoff steps" className="flex w-fit flex-wrap rounded-lg border border-border p-0.5">

@@ -1,20 +1,32 @@
 "use client";
 
-import { escrowAbi } from "@secondline/protocol";
-import { useReadContracts } from "wagmi";
+import { escrowCommonAbi, escrowV3Abi } from "@secondline/protocol";
+import { useReadContract, useReadContracts } from "wagmi";
 
 import type { Clock } from "./actions";
-import { escrow } from "./escrow";
+import { useEscrowCalls } from "./escrow-context";
 import { useChainTime } from "./use-chain-time";
 
 export function useClock(): Clock | null {
   const now = useChainTime();
-  const call = { address: escrow?.address, abi: escrowAbi, chainId: escrow?.chainId } as const;
+  const calls = useEscrowCalls();
+  const common = { address: calls?.common.address, abi: escrowCommonAbi, chainId: calls?.common.chainId } as const;
+  const v3 = calls?.versioned.version === "v3" ? calls.versioned.call : undefined;
   const reads = useReadContracts({
-    contracts: [{ ...call, functionName: "reviewPeriod" }, { ...call, functionName: "gracePeriod" }],
+    contracts: [{ ...common, functionName: "reviewPeriod" }, { ...common, functionName: "gracePeriod" }],
     allowFailure: false,
-    query: { enabled: escrow !== null },
+    query: { enabled: calls !== null },
   });
-  if (now === null || reads.data === undefined) return null;
-  return { now, review: BigInt(reads.data[0]), grace: BigInt(reads.data[1]) };
+  const resolution = useReadContract({
+    address: v3?.address,
+    abi: escrowV3Abi,
+    chainId: v3?.chainId,
+    functionName: "resolutionPeriod",
+    query: { enabled: v3 !== undefined },
+  });
+  if (now === null || reads.data === undefined || calls === null) return null;
+  const periods = { now, review: BigInt(reads.data[0]), grace: BigInt(reads.data[1]) };
+  if (calls.versioned.version === "v2") return { ...periods, reviewFrom: "submission", resolution: null };
+  if (resolution.data === undefined) return null;
+  return { ...periods, reviewFrom: "laterOfSubmissionAndDue", resolution: BigInt(resolution.data) };
 }

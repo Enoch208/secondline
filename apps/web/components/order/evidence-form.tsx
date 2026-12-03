@@ -6,7 +6,7 @@ import type { Hex } from "viem";
 
 import { OrvButton } from "@/components/orv";
 import { Field, TextArea } from "@/components/ui/field";
-import { deployment } from "@/lib/deployment";
+import { deployments } from "@/lib/deployment";
 import { downloadJson, sha256Hex } from "@/lib/download";
 
 export function EvidenceForm({ orderId, milestoneId, contract, onCommit, pending }: {
@@ -19,7 +19,7 @@ export function EvidenceForm({ orderId, milestoneId, contract, onCommit, pending
   const [summary, setSummary] = useState("");
   const [files, setFiles] = useState<EvidencePackage["files"]>([]);
   const [salt] = useState(randomSalt);
-  const evidence: EvidencePackage = { schema: "secondline.evidence/1", chainId: deployment.chain.id, contract, orderId: orderId.toString(), milestoneId, summary: summary.trim(), files, salt };
+  const evidence: EvidencePackage = { schema: "secondline.evidence/1", chainId: deployments.chain.id, contract, orderId: orderId.toString(), milestoneId, summary: summary.trim(), files, salt };
   const valid = evidence.summary.length > 0;
   return (
     <div className="flex flex-col gap-3 orv-sq orv-sq-12 bg-background p-4">

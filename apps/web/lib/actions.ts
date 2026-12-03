@@ -4,7 +4,13 @@ import type { MilestoneView, OrderView } from "./order-model";
 
 export type MilestoneAction = "submit" | "approve" | "dispute" | "claim" | "refund" | "handoff" | "resolve";
 
-export type Clock = { readonly now: bigint; readonly review: bigint; readonly grace: bigint };
+export type Clock = {
+  readonly now: bigint;
+  readonly review: bigint;
+  readonly grace: bigint;
+  readonly reviewFrom: "submission" | "laterOfSubmissionAndDue";
+  readonly resolution: bigint | null;
+};
 
 const same = (left: Address, right: Address | undefined) => right !== undefined && left.toLowerCase() === right.toLowerCase();
 

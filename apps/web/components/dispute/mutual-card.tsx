@@ -14,6 +14,7 @@ import { Field, TextArea, TextInput } from "@/components/ui/field";
 import { TxStatus } from "@/components/ui/tx-status";
 import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
+import { escrowCalls, v2Call } from "@/lib/escrow-calls";
 import { assetInfo } from "@/lib/escrow";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
@@ -60,8 +61,8 @@ function CustomerExecute({ order, milestone, onDone }: { readonly order: OrderVi
   }, [signed, order.id, order.revision, milestone.id, milestone.assignee]);
   async function execute() {
     if (signed === null) return;
-    const receipt = await write.run(async ({ config, call, account }) => {
-      const { request } = await simulateContract(config, { ...call, account, functionName: "resolveMutually", args: [signed.settlement, signed.providerSig] });
+    const receipt = await write.run(async ({ config, target, account }) => {
+      const { request } = await simulateContract(config, { ...v2Call(escrowCalls(target).versioned), account, functionName: "resolveMutually", args: [signed.settlement, signed.providerSig] });
       const gas = await checkedGas(config, request);
       return () => writeContract(config, { ...request, gas });
     });

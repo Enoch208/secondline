@@ -14,7 +14,7 @@ import {
   SidebarLeftIcon,
 } from "@/components/icon";
 import { OrvaneMark } from "@/components/orv";
-import { deployment } from "@/lib/deployment";
+import { configuredTargets, deployments, type EscrowTarget } from "@/lib/deployment";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -48,26 +48,34 @@ function NavItem({ to, icon, label, active, collapsed }: {
   );
 }
 
+function EscrowLink({ target, label }: { target: EscrowTarget; label: string }) {
+  const url = explorerAddress(target.chain, target.address);
+  if (url === undefined) return <p className="truncate px-3 font-mono text-[12px] text-orv-ink-2" title={target.address}>{target.address}</p>;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="flex h-8 items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+    >
+      <Icon icon={LinkSquare02Icon} className="size-4 shrink-0" />
+      <span className="truncate">{label}</span>
+    </a>
+  );
+}
+
 function ChainNav({ collapsed }: { collapsed: boolean }) {
   if (collapsed) return null;
-  const url = deployment.status === "ready" ? explorerAddress(deployment.chain, deployment.escrow) : undefined;
+  const targets = configuredTargets(deployments);
   return (
     <div className="flex flex-col gap-1 px-2 pt-2">
-      <p className="px-3 pb-1 t-mono-eyebrow text-[11px] text-orv-ink-2">{deployment.chain.name}</p>
-      {deployment.status !== "ready" ? (
+      <p className="px-3 pb-1 t-mono-eyebrow text-[11px] text-orv-ink-2">{deployments.chain.name}</p>
+      {targets.length === 0 ? (
         <p className="px-3 text-[12px] leading-[1.4] text-orv-ink-2">Escrow not deployed yet. Actions stay disabled.</p>
-      ) : url === undefined ? (
-        <p className="truncate px-3 font-mono text-[12px] text-orv-ink-2" title={deployment.escrow}>{deployment.escrow}</p>
       ) : (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          className="flex h-8 items-center gap-3 rounded-lg px-3 text-[13px] font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-        >
-          <Icon icon={LinkSquare02Icon} className="size-4 shrink-0" />
-          <span className="truncate">Escrow contract</span>
-        </a>
+        targets.map((target) => (
+          <EscrowLink key={target.version} target={target} label={targets.length === 1 ? "Escrow contract" : `Escrow contract ${target.version}`} />
+        ))
       )}
     </div>
   );

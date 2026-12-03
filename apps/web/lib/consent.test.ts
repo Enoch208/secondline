@@ -21,10 +21,10 @@ const order: OrderView = {
 };
 
 const milestones: readonly MilestoneView[] = [
-  { id: 0, assignee: outgoing, amount: 100n, dueAt: 2_000n, submittedAt: 0n, scopeHash: zeroHash, evidenceHash: zeroHash, status: "Open" },
+  { id: 0, assignee: outgoing, amount: 100n, dueAt: 2_000n, submittedAt: 0n, version: null, disputedAt: null, scopeHash: zeroHash, evidenceHash: zeroHash, status: "Open" },
 ];
 
-const clock: Clock = { now: 1_000n, review: 172_800n, grace: 86_400n };
+const clock: Clock = { now: 1_000n, review: 172_800n, grace: 86_400n, reviewFrom: "submission", resolution: null };
 const context = { chainId: 1990, contract: escrow, clock };
 
 const quote = (overrides: { orderId?: bigint; chainId?: number; contract?: Address; expiry?: bigint } = {}): SignedQuote => ({

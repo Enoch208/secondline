@@ -1,5 +1,5 @@
 import { Alert02Icon, Icon } from "@/components/icon";
-import { deployment } from "@/lib/deployment";
+import { createTarget, deployments } from "@/lib/deployment";
 import { cn } from "@/lib/utils";
 
 const TONE = {
@@ -18,5 +18,5 @@ export function Banner({ tone, children }: { readonly tone: keyof typeof TONE; r
 }
 
 export function DeploymentNotice() {
-  return deployment.status === "ready" ? null : <Banner tone="warning">{deployment.reason}</Banner>;
+  return createTarget(deployments) === null ? <Banner tone="warning">{deployments.reason}</Banner> : null;
 }

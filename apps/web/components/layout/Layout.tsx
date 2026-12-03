@@ -4,12 +4,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Chip } from "@/components/orv";
-import { deployment } from "@/lib/deployment";
+import { createTarget, deployments } from "@/lib/deployment";
 
 import { Crumbs } from "./Crumbs";
 import { MobileAppBar } from "./MobileAppBar";
 import { Sidebar } from "./Sidebar";
 import { WalletButton } from "./WalletButton";
+
+const deployed = createTarget(deployments) !== null;
 
 export function Layout({ children }: { readonly children: ReactNode }) {
   const pathname = usePathname();
@@ -39,8 +41,8 @@ export function Layout({ children }: { readonly children: ReactNode }) {
           actions={
             <>
               <span className="max-[809.98px]:hidden">
-                <Chip tone={deployment.status === "ready" ? "success" : "warning"} dot>
-                  {deployment.status === "ready" ? deployment.chain.name : "Not deployed"}
+                <Chip tone={deployed ? "success" : "warning"} dot>
+                  {deployed ? deployments.chain.name : "Not deployed"}
                 </Chip>
               </span>
               <WalletButton />

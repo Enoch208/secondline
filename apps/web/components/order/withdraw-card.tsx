@@ -1,6 +1,6 @@
 "use client";
 
-import { escrowAbi } from "@secondline/protocol";
+import { escrowCommonAbi } from "@secondline/protocol";
 import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { simulateContract, writeContract } from "wagmi/actions";
@@ -9,19 +9,21 @@ import { amountText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
 import { TxStatus } from "@/components/ui/tx-status";
 import { checkedGas } from "@/lib/checked-gas";
-import { escrow } from "@/lib/escrow";
+import { escrowCalls } from "@/lib/escrow-calls";
+import { useEscrowCalls } from "@/lib/escrow-context";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
 export function WithdrawCard({ asset, version }: { readonly asset: Address; readonly version: string }) {
   const connection = useConnection();
   const write = useEscrowWrite();
+  const calls = useEscrowCalls();
   const credit = useReadContract({
-    address: escrow?.address,
-    abi: escrowAbi,
-    chainId: escrow?.chainId,
+    address: calls?.common.address,
+    abi: escrowCommonAbi,
+    chainId: calls?.common.chainId,
     functionName: "claimable",
     args: [asset, connection.address ?? "0x0000000000000000000000000000000000000000"],
-    query: { enabled: escrow !== null && connection.address !== undefined },
+    query: { enabled: calls !== null && connection.address !== undefined },
     scopeKey: version,
   });
   if (connection.address === undefined || credit.data === undefined || credit.data === 0n) return null;
@@ -38,8 +40,8 @@ export function WithdrawCard({ asset, version }: { readonly asset: Address; read
           pending={write.busy}
           onClick={() =>
             void write
-              .run(async ({ config, call, account }) => {
-                const { request } = await simulateContract(config, { ...call, account, functionName: "withdraw", args: [asset] });
+              .run(async ({ config, target, account }) => {
+                const { request } = await simulateContract(config, { ...escrowCalls(target).common, account, functionName: "withdraw", args: [asset] });
                 const gas = await checkedGas(config, request);
                 return () => writeContract(config, { ...request, gas });
               })

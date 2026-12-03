@@ -1,5 +1,7 @@
-import { escrowAbi } from "@secondline/protocol";
+import { escrowAbi, escrowCommonAbi, escrowV3Abi } from "@secondline/protocol";
 import { getAbiItem, type Address, type PublicClient } from "viem";
+
+import type { EscrowTarget } from "./deployment";
 
 export const SCAN_CHUNK = 9_000n;
 
@@ -14,17 +16,13 @@ export function ranges(fromBlock: bigint, head: bigint): Range[] {
   return out;
 }
 
-export async function participantOrderIds(
-  client: PublicClient,
-  escrow: Address,
-  account: Address,
-  fromBlock: bigint,
-): Promise<bigint[]> {
+export async function participantOrderIds(client: PublicClient, target: EscrowTarget, account: Address): Promise<bigint[]> {
   const head = await client.getBlockNumber();
-  const created = getAbiItem({ abi: escrowAbi, name: "OrderCreated" });
-  const reassigned = getAbiItem({ abi: escrowAbi, name: "MilestoneReassigned" });
+  const escrow = target.address;
+  const created = getAbiItem({ abi: escrowCommonAbi, name: "OrderCreated" });
+  const reassigned = getAbiItem({ abi: escrowCommonAbi, name: "MilestoneReassigned" });
   const ids = new Set<bigint>();
-  for (const range of ranges(fromBlock, head)) {
+  for (const range of ranges(target.fromBlock, head)) {
     const batches = await Promise.all([
       client.getLogs({ address: escrow, event: created, args: { customer: account }, ...range }),
       client.getLogs({ address: escrow, event: created, args: { provider: account }, ...range }),
@@ -46,11 +44,17 @@ export type TimelineEntry = {
   readonly revision: bigint | null;
 };
 
-export async function orderTimeline(client: PublicClient, escrow: Address, orderId: bigint, fromBlock: bigint): Promise<TimelineEntry[]> {
+function contractEvents(client: PublicClient, target: EscrowTarget, range: Range) {
+  return target.version === "v2"
+    ? client.getContractEvents({ address: target.address, abi: escrowAbi, ...range })
+    : client.getContractEvents({ address: target.address, abi: escrowV3Abi, ...range });
+}
+
+export async function orderTimeline(client: PublicClient, target: EscrowTarget, orderId: bigint): Promise<TimelineEntry[]> {
   const head = await client.getBlockNumber();
   const entries = new Map<string, TimelineEntry>();
-  for (const range of ranges(fromBlock, head)) {
-    const logs = await client.getContractEvents({ address: escrow, abi: escrowAbi, ...range });
+  for (const range of ranges(target.fromBlock, head)) {
+    const logs = await contractEvents(client, target, range);
     for (const log of logs) {
       const args: Record<string, unknown> = log.args;
       if (args.orderId !== orderId) continue;

@@ -12,8 +12,8 @@ import { Tile, TileSkeleton } from "@/components/pages/Tile";
 import { CopyHex } from "@/components/ui/mono";
 import { QieName } from "@/components/ui/qie-name";
 import { orderActions } from "@/lib/actions";
-import { deployment } from "@/lib/deployment";
-import { escrow } from "@/lib/escrow";
+import { deployments } from "@/lib/deployment";
+import { useEscrowTarget } from "@/lib/escrow-context";
 import { roleOf } from "@/lib/order-model";
 import { useClock } from "@/lib/use-periods";
 import { useOrder } from "@/lib/use-order";
@@ -35,13 +35,14 @@ function Party({ label, address }: { readonly label: string; readonly address: A
 
 export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
   const connection = useConnection();
+  const target = useEscrowTarget();
   const state = useOrder(orderId);
   const clock = useClock();
   const shell = (body: React.ReactNode) => <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 p-6 max-[809.98px]:p-4">{body}</div>;
-  if (state.status === "unavailable") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="warning">{deployment.status === "missing" ? deployment.reason : "Escrow unavailable."}</Banner></>);
+  if (state.status === "unavailable") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="warning">{deployments.reason}</Banner></>);
   if (state.status === "missing") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="warning">No order exists with this ID on this contract.</Banner></>);
-  if (state.status === "error") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="danger">{`Could not read this order from ${deployment.chain.name}: ${state.message}`}</Banner></>);
-  if (state.status === "loading" || escrow === null) return shell(<><PageHeader title={`Order #${orderId}`} description="Reading from chain…" /><TileSkeleton /></>);
+  if (state.status === "error") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="danger">{`Could not read this order from ${deployments.chain.name}: ${state.message}`}</Banner></>);
+  if (state.status === "loading" || target === null) return shell(<><PageHeader title={`Order #${orderId}`} description="Reading from chain…" /><TileSkeleton /></>);
   const { order, milestones, refetch } = state;
   const role = roleOf(order, milestones, connection.address);
   const version = `${order.revision}:${order.terminalCount}`;
@@ -75,7 +76,7 @@ export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
       </section>
       <WithdrawCard asset={order.asset} version={version} />
       <OrderActions order={order} actions={connection.address === undefined || clock === null ? [] : orderActions(order, connection.address, clock.now)} onDone={refetch} />
-      <MilestonesCard order={order} milestones={milestones} account={connection.address} clock={clock} contract={escrow.address} onDone={refetch} />
+      <MilestonesCard order={order} milestones={milestones} account={connection.address} clock={clock} contract={target.address} onDone={refetch} />
       <Timeline orderId={orderId} version={version} />
     </>,
   );

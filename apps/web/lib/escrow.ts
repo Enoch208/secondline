@@ -1,17 +1,12 @@
-import { escrowAbi, NATIVE_ASSET } from "@secondline/protocol";
+import { NATIVE_ASSET } from "@secondline/protocol";
 import type { Address } from "viem";
-import { deployment } from "./deployment";
-
-export const escrow =
-  deployment.status === "ready"
-    ? ({ address: deployment.escrow, abi: escrowAbi, chainId: deployment.chain.id } as const)
-    : null;
+import { deployments } from "./deployment";
 
 export type AssetInfo = { readonly symbol: string; readonly decimals: number; readonly native: boolean };
 
 export function assetInfo(asset: Address): AssetInfo {
   if (asset.toLowerCase() === NATIVE_ASSET) {
-    return { symbol: deployment.chain.nativeCurrency.symbol, decimals: deployment.chain.nativeCurrency.decimals, native: true };
+    return { symbol: deployments.chain.nativeCurrency.symbol, decimals: deployments.chain.nativeCurrency.decimals, native: true };
   }
   return { symbol: "base units", decimals: 0, native: false };
 }

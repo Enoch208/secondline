@@ -6,7 +6,7 @@ import { SmokeCard } from "@/components/proof/smoke-card";
 import { Card } from "@/components/orv";
 import { PageHeader, TABLE, TBODY, THEAD_ROW } from "@/components/pages/PageHeader";
 import { PROOF } from "@/content/proof";
-import { deployment } from "@/lib/deployment";
+import { deployments } from "@/lib/deployment";
 import { deploymentRecord, smokeRecord } from "@/lib/evidence";
 
 const PUBLIC_CHAINS = [1990, 1983];
@@ -22,8 +22,9 @@ const LIMITS = [
 ];
 
 export default function ProofPage() {
-  const contractUrl = deployment.status === "ready" ? explorerAddress(deployment.chain, deployment.escrow) : undefined;
-  const records = [...new Set([deployment.chain.id, ...PUBLIC_CHAINS])].flatMap((chainId) => {
+  const live = deployments.v2;
+  const contractUrl = live === null ? undefined : explorerAddress(live.chain, live.address);
+  const records = [...new Set([deployments.chain.id, ...PUBLIC_CHAINS])].flatMap((chainId) => {
     const record = deploymentRecord(chainId);
     return record === null ? [] : [{ record, smoke: smokeRecord(chainId) }];
   });
@@ -32,11 +33,11 @@ export default function ProofPage() {
       <PageHeader title="Proof" description="What is deployed, what is tested, and what is not. Demonstration data is kept apart from real pilot use." />
       <Card radius={12} className="flex flex-col gap-2 p-5">
         <p className="t-label">Deployment</p>
-        <p className="text-[13px]">Network: {deployment.chain.name} (chain {deployment.chain.id})</p>
-        {deployment.status === "ready" ? (
-          <p className="text-[13px]">Escrow: <a className="font-mono text-primary hover:underline" href={contractUrl} target="_blank" rel="noreferrer">{deployment.escrow}</a> · from block {deployment.fromBlock.toString()}</p>
+        <p className="text-[13px]">Network: {deployments.chain.name} (chain {deployments.chain.id})</p>
+        {live === null ? (
+          <Banner tone="warning">{deployments.reason}</Banner>
         ) : (
-          <Banner tone="warning">{deployment.reason}</Banner>
+          <p className="text-[13px]">Escrow: <a className="font-mono text-primary hover:underline" href={contractUrl} target="_blank" rel="noreferrer">{live.address}</a> · from block {live.fromBlock.toString()}</p>
         )}
       </Card>
       {records.length === 0 ? (

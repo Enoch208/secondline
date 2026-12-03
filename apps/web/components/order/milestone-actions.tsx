@@ -9,6 +9,7 @@ import { OrvButton } from "@/components/orv";
 import { TxStatus } from "@/components/ui/tx-status";
 import type { MilestoneAction } from "@/lib/actions";
 import { checkedGas } from "@/lib/checked-gas";
+import { escrowCalls, v2Call } from "@/lib/escrow-calls";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
@@ -30,18 +31,19 @@ export function MilestoneActions({ order, milestone, actions, contract, onDone }
   const id = milestone.id;
 
   async function simple(action: Simple) {
-    const receipt = await write.run(async ({ config, call, account }) => {
+    const receipt = await write.run(async ({ config, target, account }) => {
+      const { common, versioned } = escrowCalls(target);
       if (action === "approve") {
-        const { request } = await simulateContract(config, { ...call, account, functionName: "approveMilestone", args: [order.id, id] });
+        const { request } = await simulateContract(config, { ...common, account, functionName: "approveMilestone", args: [order.id, id] });
         const gas = await checkedGas(config, request);
         return () => writeContract(config, { ...request, gas });
       }
       if (action === "claim") {
-        const { request } = await simulateContract(config, { ...call, account, functionName: "claimUncontested", args: [order.id, id] });
+        const { request } = await simulateContract(config, { ...common, account, functionName: "claimUncontested", args: [order.id, id] });
         const gas = await checkedGas(config, request);
         return () => writeContract(config, { ...request, gas });
       }
-      const { request } = await simulateContract(config, { ...call, account, functionName: "refundOpen", args: [order.id, id, order.revision, 0n, "0x"] });
+      const { request } = await simulateContract(config, { ...v2Call(versioned), account, functionName: "refundOpen", args: [order.id, id, order.revision, 0n, "0x"] });
       const gas = await checkedGas(config, request);
       return () => writeContract(config, { ...request, gas });
     });
@@ -49,13 +51,14 @@ export function MilestoneActions({ order, milestone, actions, contract, onDone }
   }
 
   async function commit(kind: "submit" | "dispute", hash: Hex) {
-    const receipt = await write.run(async ({ config, call, account }) => {
+    const receipt = await write.run(async ({ config, target, account }) => {
+      const { common } = escrowCalls(target);
       if (kind === "submit") {
-        const { request } = await simulateContract(config, { ...call, account, functionName: "submitMilestone", args: [order.id, id, hash] });
+        const { request } = await simulateContract(config, { ...common, account, functionName: "submitMilestone", args: [order.id, id, hash] });
         const gas = await checkedGas(config, request);
         return () => writeContract(config, { ...request, gas });
       }
-      const { request } = await simulateContract(config, { ...call, account, functionName: "disputeMilestone", args: [order.id, id, hash] });
+      const { request } = await simulateContract(config, { ...common, account, functionName: "disputeMilestone", args: [order.id, id, hash] });
       const gas = await checkedGas(config, request);
       return () => writeContract(config, { ...request, gas });
     });

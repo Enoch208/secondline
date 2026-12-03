@@ -15,10 +15,10 @@ const order = (status: OrderView["status"]): OrderView => ({
 });
 
 const milestone = (status: MilestoneView["status"], submittedAt = 0n): MilestoneView => ({
-  id: 0, assignee: provider, amount: 100n, dueAt: 1_000n, submittedAt, scopeHash: zeroHash, evidenceHash: zeroHash, status,
+  id: 0, assignee: provider, amount: 100n, dueAt: 1_000n, submittedAt, version: null, disputedAt: null, scopeHash: zeroHash, evidenceHash: zeroHash, status,
 });
 
-const clock = (now: bigint): Clock => ({ now, review: 100n, grace: 50n });
+const clock = (now: bigint): Clock => ({ now, review: 100n, grace: 50n, reviewFrom: "submission", resolution: null });
 
 describe("milestone actions follow the spec boundaries", () => {
   it("lets the assignee submit until due + grace, then only the customer can recover", () => {

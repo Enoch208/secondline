@@ -1,7 +1,7 @@
 import { explorerTx } from "@secondline/protocol";
 
 import { Chip, type ChipTone } from "@/components/orv";
-import { deployment } from "@/lib/deployment";
+import { deployments } from "@/lib/deployment";
 import type { TxPhase } from "@/lib/use-escrow-write";
 
 const COPY: Record<TxPhase["kind"], { readonly tone: ChipTone; readonly label: string }> = {
@@ -19,7 +19,7 @@ const COPY: Record<TxPhase["kind"], { readonly tone: ChipTone; readonly label: s
 export function TxStatus({ phase }: { readonly phase: TxPhase }) {
   if (phase.kind === "idle") return null;
   const hash = "hash" in phase ? phase.hash : undefined;
-  const url = hash === undefined ? undefined : explorerTx(deployment.chain, hash);
+  const url = hash === undefined ? undefined : explorerTx(deployments.chain, hash);
   return (
     <div className="flex flex-wrap items-center gap-2 t-micro" role="status" aria-live="polite">
       <Chip tone={COPY[phase.kind].tone} dot>{COPY[phase.kind].label}</Chip>

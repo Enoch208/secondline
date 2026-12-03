@@ -6,7 +6,7 @@ import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain
 import { Cancel01Icon, Icon, Link01Icon } from "@/components/icon";
 import { OrvButton } from "@/components/orv";
 import { shortHex } from "@/components/ui/mono";
-import { deployment } from "@/lib/deployment";
+import { deployments } from "@/lib/deployment";
 import { qieFallbackConnectorId, qieWalletRdns } from "@/lib/wagmi";
 
 function ConnectMenu({ onClose }: { readonly onClose: () => void }) {
@@ -26,7 +26,7 @@ function ConnectMenu({ onClose }: { readonly onClose: () => void }) {
         <button
           key={connector.uid}
           type="button"
-          onClick={() => connect.mutate({ connector, chainId: deployment.chain.id }, { onSuccess: onClose })}
+          onClick={() => connect.mutate({ connector, chainId: deployments.chain.id }, { onSuccess: onClose })}
           className="flex h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-[13px] font-medium hover:bg-accent"
         >
           <Icon icon={Link01Icon} size={16} />
@@ -58,10 +58,10 @@ export function WalletButton() {
       </div>
     );
   }
-  if (connection.chainId !== deployment.chain.id) {
+  if (connection.chainId !== deployments.chain.id) {
     return (
-      <OrvButton size="sm" onClick={() => switchChain.mutate({ chainId: deployment.chain.id })} pending={switchChain.isPending}>
-        Switch to {deployment.chain.name}
+      <OrvButton size="sm" onClick={() => switchChain.mutate({ chainId: deployments.chain.id })} pending={switchChain.isPending}>
+        Switch to {deployments.chain.name}
       </OrvButton>
     );
   }

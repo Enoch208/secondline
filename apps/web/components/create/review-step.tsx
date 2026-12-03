@@ -1,6 +1,6 @@
 "use client";
 
-import { escrowAbi, formatAmount } from "@secondline/protocol";
+import { escrowCommonAbi, formatAmount } from "@secondline/protocol";
 import Link from "next/link";
 import { useState } from "react";
 import { parseEventLogs } from "viem";
@@ -13,6 +13,7 @@ import { timeText } from "@/components/orders/status";
 import { TxStatus } from "@/components/ui/tx-status";
 import { checkedGas } from "@/lib/checked-gas";
 import { downloadJson } from "@/lib/download";
+import { escrowCalls } from "@/lib/escrow-calls";
 import { durationText } from "@/lib/duration";
 import { useEscrowWrite } from "@/lib/use-escrow-write";
 
@@ -34,12 +35,12 @@ export function ReviewStep({ checked, symbol, decimals, reviewSeconds, graceSeco
 
   async function fund() {
     if (ready === null) return;
-    const receipt = await write.run(async ({ config, call, account }) => {
-      const { request } = await simulateContract(config, { ...call, account, functionName: "createOrder", args: [ready.args], value: checked.total });
+    const receipt = await write.run(async ({ config, target, account }) => {
+      const { request } = await simulateContract(config, { ...escrowCalls(target).common, account, functionName: "createOrder", args: [ready.args], value: checked.total });
       const gas = await checkedGas(config, request);
       return () => writeContract(config, { ...request, gas });
     });
-    const created = receipt === null ? undefined : parseEventLogs({ abi: escrowAbi, logs: receipt.logs, eventName: "OrderCreated" })[0];
+    const created = receipt === null ? undefined : parseEventLogs({ abi: escrowCommonAbi, logs: receipt.logs, eventName: "OrderCreated" })[0];
     if (created !== undefined) setOrderId(created.args.orderId);
   }
 

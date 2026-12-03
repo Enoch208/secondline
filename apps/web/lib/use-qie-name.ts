@@ -5,10 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { Address } from "viem";
 import { usePublicClient } from "wagmi";
 
-import { deployment } from "./deployment";
+import { deployments } from "./deployment";
 import { qieIdReader } from "./qie-id";
 
-const namesEnabled = deployment.chain.id === qieIdChainId;
+const namesEnabled = deployments.chain.id === qieIdChainId;
 const nameCacheMs = 600_000;
 
 export type QieLookup =

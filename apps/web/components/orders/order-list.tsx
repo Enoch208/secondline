@@ -7,7 +7,8 @@ import { useConnection, usePublicClient } from "wagmi";
 
 import { Card, OrvButton } from "@/components/orv";
 import { TABLE, TBODY, THEAD_ROW } from "@/components/pages/PageHeader";
-import { deployment } from "@/lib/deployment";
+import { deployments } from "@/lib/deployment";
+import { EscrowProvider } from "@/lib/escrow-context";
 import { participantOrderIds } from "@/lib/logs";
 
 import { OrderRow } from "./order-row";
@@ -45,15 +46,13 @@ function Message({ children, tone = "muted" }: { readonly children: string; read
 
 export function OrderList() {
   const connection = useConnection();
-  const client = usePublicClient({ chainId: deployment.chain.id });
+  const client = usePublicClient({ chainId: deployments.chain.id });
   const account = connection.address;
+  const target = deployments.v2;
   const ids = useQuery({
-    queryKey: ["participant-orders", deployment.chain.id, account],
-    enabled: deployment.status === "ready" && client !== undefined && account !== undefined,
-    queryFn: () =>
-      deployment.status === "ready" && client !== undefined && account !== undefined
-        ? participantOrderIds(client, deployment.escrow, account, deployment.fromBlock)
-        : Promise.resolve([]),
+    queryKey: ["participant-orders", deployments.chain.id, target?.address, account],
+    enabled: target !== null && client !== undefined && account !== undefined,
+    queryFn: () => (target !== null && client !== undefined && account !== undefined ? participantOrderIds(client, target, account) : Promise.resolve([])),
   });
   return (
     <Card radius={12} className="overflow-x-auto p-0">
@@ -68,11 +67,11 @@ export function OrderList() {
             <th scope="col">Revision</th>
           </tr>
         </thead>
-        <tbody className={TBODY}>{ids.data?.map((id) => <OrderRow key={id.toString()} orderId={id} />)}</tbody>
+        <tbody className={TBODY}><EscrowProvider version="v2">{ids.data?.map((id) => <OrderRow key={id.toString()} orderId={id} />)}</EscrowProvider></tbody>
       </table>
       {ids.isFetching && ids.data === undefined ? <div className="h-24 animate-pulse bg-orv-ink-4 motion-reduce:animate-none" /> : null}
-      {deployment.status !== "ready" ? <Message>Order history appears once the escrow is deployed.</Message> : null}
-      {deployment.status === "ready" && account === undefined ? (
+      {target === null ? <Message>Order history appears once the escrow is deployed.</Message> : null}
+      {target !== null && account === undefined ? (
         <Message>Connect a wallet to list orders where you are the customer, the original provider or a replacement.</Message>
       ) : null}
       {ids.error !== null ? <Message tone="danger">{`Could not scan logs (${ids.error.message.split("\n")[0]}). Open an order by ID instead.`}</Message> : null}
