@@ -3,7 +3,11 @@ import { join } from "node:path";
 
 import { z } from "zod";
 
+import { preflightHolds } from "./preflight";
+
 const hex = z.string().regex(/^0x[0-9a-fA-F]+$/);
+
+const uintString = z.string().regex(/^\d+$/);
 
 const deploymentSchema = z.object({
   chainId: z.number().int(),
@@ -35,34 +39,38 @@ export const deploymentSchemaV3 = deploymentSchema.extend({
   domainVersion: z.string(),
   nativeAsset: hex,
   token: hex,
-  tokenCap: z.string(),
-  resolutionPeriodSeconds: z.string(),
-  maxMilestones: z.string(),
+  nativeCap: uintString,
+  reviewPeriodSeconds: uintString,
+  gracePeriodSeconds: uintString,
+  tokenCap: uintString,
+  resolutionPeriodSeconds: uintString,
+  maxMilestones: uintString,
   explorer: z.string(),
 });
 
 export const smokeSchemaV3 = smokeSchema.extend({
   asset: hex,
-  steps: z.array(z.object({ step: z.string(), tx: hex, gasUsed: z.string() })),
+  orderId: uintString,
+  steps: z.array(z.object({ step: z.string(), tx: hex, gasUsed: uintString })),
 });
 
-const uintString = z.string().regex(/^\d+$/);
-
-export const preflightSchema = z.object({
-  chainId: z.number().int(),
-  token: hex,
-  symbol: z.string(),
-  decimals: z.number().int(),
-  codeKeccak: hex,
-  proxyImplementationSlotEmpty: z.boolean(),
-  totalSupply: uintString,
-  listingUrl: z.string(),
-  checkedAt: z.string(),
-  recipient: hex,
-  transfer: z.object({ tx: hex, units: uintString, balanceAfter: uintString }).nullable(),
-  passed: z.boolean(),
-  recordedAt: z.string(),
-});
+export const preflightSchema = z
+  .object({
+    chainId: z.number().int(),
+    token: hex,
+    symbol: z.string(),
+    decimals: z.number().int(),
+    codeKeccak: hex,
+    proxyImplementationSlotEmpty: z.boolean(),
+    totalSupply: uintString,
+    listingUrl: z.string().url().startsWith("https://"),
+    checkedAt: z.string(),
+    recipient: hex,
+    transfer: z.object({ tx: hex, units: uintString, balanceAfter: uintString }).nullable(),
+    passed: z.boolean(),
+    recordedAt: z.string(),
+  })
+  .refine((record) => !record.passed || preflightHolds(record), { message: "passed is true but a check does not hold" });
 
 export type DeploymentRecord = z.infer<typeof deploymentSchema>;
 export type SmokeRecord = z.infer<typeof smokeSchema>;

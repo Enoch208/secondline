@@ -80,7 +80,25 @@ describe("v3 evidence schemas", () => {
     expect(preflightSchema.parse({ ...preflightFixture, transfer: null, passed: false }).transfer).toBeNull();
   });
 
-  it("rejects a preflight record with a non-boolean passed", () => {
+  it("rejects passed with a null transfer or a set proxy slot", () => {
+    expect(preflightSchema.safeParse({ ...preflightFixture, transfer: null }).success).toBe(false);
+    expect(preflightSchema.safeParse({ ...preflightFixture, proxyImplementationSlotEmpty: false }).success).toBe(false);
+    expect(preflightSchema.safeParse({ ...preflightFixture, decimals: 18 }).success).toBe(false);
+  });
+
+  it("accepts a complete passing record and an in-progress one", () => {
+    expect(preflightSchema.safeParse(preflightFixture).success).toBe(true);
+    expect(preflightSchema.safeParse({ ...preflightFixture, transfer: null, passed: false }).success).toBe(true);
+  });
+
+  it("rejects non-digit numerics and non-https listings", () => {
+    expect(preflightSchema.safeParse({ ...preflightFixture, totalSupply: "1e9" }).success).toBe(false);
+    expect(preflightSchema.safeParse({ ...preflightFixture, listingUrl: "http://example.com" }).success).toBe(false);
+    expect(deploymentSchemaV3.safeParse({ ...v3Fixture, tokenCap: "1.5" }).success).toBe(false);
+    expect(smokeSchemaV3.safeParse({ ...smokeFixture, orderId: "x" }).success).toBe(false);
+  });
+
+  it("rejects a non-boolean passed", () => {
     expect(preflightSchema.safeParse({ ...preflightFixture, passed: "yes" }).success).toBe(false);
   });
 });
