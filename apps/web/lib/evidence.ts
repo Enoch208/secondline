@@ -30,8 +30,45 @@ const smokeSchema = z.object({
   steps: z.array(z.object({ step: z.string(), tx: hex })),
 });
 
+export const deploymentSchemaV3 = deploymentSchema.extend({
+  optimizerRuns: z.number().int(),
+  domainVersion: z.string(),
+  nativeAsset: hex,
+  token: hex,
+  tokenCap: z.string(),
+  resolutionPeriodSeconds: z.string(),
+  maxMilestones: z.string(),
+  explorer: z.string(),
+});
+
+export const smokeSchemaV3 = smokeSchema.extend({
+  asset: hex,
+  steps: z.array(z.object({ step: z.string(), tx: hex, gasUsed: z.string() })),
+});
+
+const uintString = z.string().regex(/^\d+$/);
+
+export const preflightSchema = z.object({
+  chainId: z.number().int(),
+  token: hex,
+  symbol: z.string(),
+  decimals: z.number().int(),
+  codeKeccak: hex,
+  proxyImplementationSlotEmpty: z.boolean(),
+  totalSupply: uintString,
+  listingUrl: z.string(),
+  checkedAt: z.string(),
+  recipient: hex,
+  transfer: z.object({ tx: hex, units: uintString, balanceAfter: uintString }).nullable(),
+  passed: z.boolean(),
+  recordedAt: z.string(),
+});
+
 export type DeploymentRecord = z.infer<typeof deploymentSchema>;
 export type SmokeRecord = z.infer<typeof smokeSchema>;
+export type DeploymentRecordV3 = z.infer<typeof deploymentSchemaV3>;
+export type SmokeRecordV3 = z.infer<typeof smokeSchemaV3>;
+export type PreflightRecord = z.infer<typeof preflightSchema>;
 
 const roots = [join(process.cwd(), "deployments"), join(process.cwd(), "..", "..", "deployments")];
 
@@ -46,4 +83,16 @@ export function deploymentRecord(chainId: number): DeploymentRecord | null {
 
 export function smokeRecord(chainId: number): SmokeRecord | null {
   return readRecord(`${chainId}-smoke.json`, smokeSchema);
+}
+
+export function deploymentRecordV3(chainId: number): DeploymentRecordV3 | null {
+  return readRecord(`${chainId}-v3.json`, deploymentSchemaV3);
+}
+
+export function smokeRecordV3(chainId: number): SmokeRecordV3 | null {
+  return readRecord(`${chainId}-v3-smoke.json`, smokeSchemaV3);
+}
+
+export function preflightRecord(chainId: number): PreflightRecord | null {
+  return readRecord(`${chainId}-qusdc-preflight.json`, preflightSchema);
 }

@@ -3,12 +3,14 @@ import { chainById, explorerTx } from "@secondline/protocol";
 import { Card, Chip } from "@/components/orv";
 import type { SmokeRecord } from "@/lib/evidence";
 
-export function SmokeCard({ record }: { readonly record: SmokeRecord }) {
+type Props = { readonly record: SmokeRecord; readonly title?: string };
+
+export function SmokeCard({ record, title }: Props) {
   const chain = chainById(record.chainId);
   return (
     <Card radius={12} className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="t-label">Handoff smoke run · order #{record.orderId}</p>
+        <p className="t-label">{title ?? "Handoff smoke run"} · order #{record.orderId}</p>
         <Chip tone="neutral" dot>Demonstration</Chip>
       </div>
       <p className="t-micro mt-1 text-orv-ink-2">
