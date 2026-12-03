@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ISecondlineEscrowV3 as IEscrow} from "../../src/v3/ISecondlineEscrowV3.sol";
 import {ISecondlineEventsV3 as Events} from "../../src/v3/ISecondlineEventsV3.sol";
 import {ISecondlineErrorsV3 as Errors} from "../../src/v3/ISecondlineErrorsV3.sol";
 import {SecondlineEscrowV3} from "../../src/v3/SecondlineEscrowV3.sol";
@@ -76,7 +77,24 @@ contract EscrowV3WithdrawTest is EscrowV3Fixture {
         assertEq(attacker.receivedCount(), 1);
         assertTrue(attacker.reentryAttempted());
         assertFalse(attacker.reentrySucceeded());
-        assertEq(attacker.reentryReason(), ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
+        assertEq(
+            attacker.reentryRevert(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector)
+        );
+        assertEq(escrow.claimable(address(token), address(attacker)), 5e6);
+        assertEq(token.balanceOf(stranger), 0);
+    }
+
+    function test_withdrawBlocksReentryWithAnotherAsset() public {
+        ReentrantRecipientV3 attacker = new ReentrantRecipientV3(escrow, stranger, address(token));
+        _settledOn(escrow, address(0), 3 ether, address(attacker));
+        _settledOn(escrow, address(token), 5e6, address(attacker));
+        attacker.pull(address(0));
+        assertEq(address(attacker).balance, 3 ether);
+        assertTrue(attacker.reentryAttempted());
+        assertFalse(attacker.reentrySucceeded());
+        assertEq(
+            attacker.reentryRevert(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector)
+        );
         assertEq(escrow.claimable(address(token), address(attacker)), 5e6);
         assertEq(token.balanceOf(stranger), 0);
     }
@@ -124,6 +142,24 @@ contract EscrowV3WithdrawTest is EscrowV3Fixture {
         );
         assertEq(target.claimableByAsset(address(burnable)), total);
         assertEq(target.escrowedByAsset(address(burnable)), 0);
+    }
+
+    function test_shortfallCountsEscrowedFunds() public {
+        BurnableToken burnable = new BurnableToken();
+        SecondlineEscrowV3 target =
+            new SecondlineEscrowV3(address(burnable), NATIVE_CAP, TOKEN_CAP, REVIEW, GRACE, RESOLUTION);
+        burnable.mint(customer, 10e6);
+        vm.startPrank(customer);
+        burnable.approve(address(target), 10e6);
+        IEscrow.OrderInput memory input = _input(address(burnable), _amounts(10e6));
+        uint256 orderId = target.createOrder(input);
+        vm.stopPrank();
+        vm.prank(providerA);
+        target.acceptOrder(orderId);
+        assertEq(target.escrowedByAsset(address(burnable)), 10e6);
+        assertEq(target.shortfall(address(burnable)), 0);
+        burnable.burn(address(target), 1);
+        assertEq(target.shortfall(address(burnable)), 1);
     }
 
     function test_shortfallZeroForUnsupportedAsset() public view {

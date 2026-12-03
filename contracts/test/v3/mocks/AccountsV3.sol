@@ -36,12 +36,16 @@ contract ReentrantRecipientV3 {
     uint256 public receivedCount;
     bool public reentryAttempted;
     bool public reentrySucceeded;
-    bytes4 public reentryReason;
+    bytes public reentryRevert;
 
     constructor(ISecondlineEscrowV3 target, address sink_, address spare_) {
         escrow = target;
         sink = sink_;
         spare = spare_;
+    }
+
+    function pull(address asset) external {
+        escrow.withdraw(asset);
     }
 
     function pullTo(address recipient) external {
@@ -55,8 +59,7 @@ contract ReentrantRecipientV3 {
         try escrow.withdrawTo(spare, sink) {
             reentrySucceeded = true;
         } catch (bytes memory reason) {
-            reentryReason = bytes4(reason);
+            reentryRevert = reason;
         }
     }
 }
-

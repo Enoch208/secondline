@@ -8,34 +8,41 @@ import {ISecondlineEscrowV3 as IEscrow} from "../../../src/v3/ISecondlineEscrowV
 import {ISecondlineEventsV3 as Events} from "../../../src/v3/ISecondlineEventsV3.sol";
 import {MockToken} from "../../mocks/MockToken.sol";
 import {EscrowV3Handler} from "./EscrowV3Handler.sol";
+import {EscrowV3HandlerActions} from "./EscrowV3HandlerActions.sol";
 
 contract EscrowV3InvariantTest is StdInvariant, Test {
     SecondlineEscrowV3 private escrow;
     MockToken private token;
     EscrowV3Handler private handler;
-    address private customer = makeAddr("invariant-customer");
+    address private customer;
+    uint256 private customerKey;
     address private resolver = makeAddr("invariant-resolver");
 
     function setUp() public {
         vm.warp(1_800_000_000);
+        (customer, customerKey) = makeAddrAndKey("invariant-customer");
         token = new MockToken();
         escrow = new SecondlineEscrowV3(address(token), 1_000 ether, 1_000_000e6, 48 hours, 24 hours, 14 days);
-        handler = new EscrowV3Handler(escrow, token, customer, resolver);
+        handler = new EscrowV3Handler(escrow, token, customer, customerKey, resolver);
         vm.prank(customer);
         token.approve(address(escrow), type(uint256).max);
-        bytes4[] memory selectors = new bytes4[](12);
-        selectors[0] = EscrowV3Handler.create.selector;
-        selectors[1] = EscrowV3Handler.accept.selector;
-        selectors[2] = EscrowV3Handler.cancel.selector;
-        selectors[3] = EscrowV3Handler.submit.selector;
-        selectors[4] = EscrowV3Handler.approve.selector;
-        selectors[5] = EscrowV3Handler.dispute.selector;
-        selectors[6] = EscrowV3Handler.claim.selector;
+        bytes4[] memory selectors = new bytes4[](16);
+        selectors[0] = EscrowV3HandlerActions.create.selector;
+        selectors[1] = EscrowV3HandlerActions.accept.selector;
+        selectors[2] = EscrowV3HandlerActions.cancel.selector;
+        selectors[3] = EscrowV3HandlerActions.submit.selector;
+        selectors[4] = EscrowV3HandlerActions.approve.selector;
+        selectors[5] = EscrowV3HandlerActions.dispute.selector;
+        selectors[6] = EscrowV3HandlerActions.claim.selector;
         selectors[7] = EscrowV3Handler.resolve.selector;
-        selectors[8] = EscrowV3Handler.refund.selector;
-        selectors[9] = EscrowV3Handler.migrate.selector;
-        selectors[10] = EscrowV3Handler.withdraw.selector;
-        selectors[11] = EscrowV3Handler.warp.selector;
+        selectors[8] = EscrowV3Handler.settleStalled.selector;
+        selectors[9] = EscrowV3Handler.mutualByCustomer.selector;
+        selectors[10] = EscrowV3Handler.mutualByAssignee.selector;
+        selectors[11] = EscrowV3HandlerActions.refund.selector;
+        selectors[12] = EscrowV3HandlerActions.migrate.selector;
+        selectors[13] = EscrowV3Handler.withdraw.selector;
+        selectors[14] = EscrowV3Handler.withdrawTo.selector;
+        selectors[15] = EscrowV3HandlerActions.warp.selector;
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
         targetContract(address(handler));
     }
@@ -66,6 +73,20 @@ contract EscrowV3InvariantTest is StdInvariant, Test {
     function invariant_assetSolvency() public view {
         _assertAsset(address(0), address(escrow).balance);
         _assertAsset(address(token), token.balanceOf(address(escrow)));
+        assertEq(escrow.shortfall(address(0)), 0);
+        assertEq(escrow.shortfall(address(token)), 0);
+    }
+
+    function invariant_versionsNeverDecrease() public view {
+        assertEq(handler.versionRegressions(), 0, "version regressed during an action");
+        uint256 count = handler.orderCount();
+        for (uint256 i; i < count; ++i) {
+            uint256 orderId = handler.orderIds(i);
+            uint16 milestoneCount = escrow.getOrder(orderId).milestoneCount;
+            for (uint16 id; id < milestoneCount; ++id) {
+                assertGe(escrow.getMilestone(orderId, id).version, handler.ghostVersion(orderId, id), "version fell");
+            }
+        }
     }
 
     function invariant_resolverNeverCredited() public view {

@@ -23,19 +23,27 @@ abstract contract HandlerBaseV3 is CommonBase, StdUtils {
     mapping(address asset => uint256) public ghostFunded;
     mapping(address asset => uint256) public ghostWithdrawn;
     mapping(uint256 orderId => mapping(uint16 id => uint256)) public ghostTerminalTransitions;
+    mapping(uint256 orderId => mapping(uint16 id => uint64)) public ghostVersion;
+    uint256 public versionRegressions;
     uint256 public migrations;
     uint256 public settlements;
 
-    constructor(SecondlineEscrowV3 target, MockToken asset, address payer, address arbiter) {
+    constructor(SecondlineEscrowV3 target, MockToken asset, address payer, uint256 payerKey, address arbiter) {
         escrow = target;
         token = asset;
         customer = payer;
         resolver = arbiter;
+        keyOf[payer] = payerKey;
         for (uint256 i; i < 3; ++i) {
             uint256 key = uint256(keccak256(abi.encode("handler-provider", i)));
             providers[i] = vm.addr(key);
             keyOf[providers[i]] = key;
         }
+    }
+
+    modifier observed() {
+        _;
+        _observeVersions();
     }
 
     function orderCount() external view returns (uint256) {
@@ -86,5 +94,39 @@ abstract contract HandlerBaseV3 is CommonBase, StdUtils {
     function _otherProvider(address current, uint256 seed) internal view returns (address replacement) {
         replacement = providers[seed % 3];
         if (replacement == current) replacement = providers[(seed % 3 + 1) % 3];
+    }
+
+    function _observeVersions() internal {
+        for (uint256 i; i < orderIds.length; ++i) {
+            uint256 orderId = orderIds[i];
+            uint16 count = escrow.getOrder(orderId).milestoneCount;
+            for (uint16 id; id < count; ++id) {
+                uint64 live = escrow.getMilestone(orderId, id).version;
+                if (live < ghostVersion[orderId][id]) versionRegressions += 1;
+                ghostVersion[orderId][id] = live;
+            }
+        }
+    }
+
+    function _pickAsset(uint256 seed) internal view returns (address) {
+        return seed % 2 == 1 ? address(token) : address(0);
+    }
+
+    function _mutualSettlement(uint256 orderId, uint16 id, uint256 splitSeed)
+        internal
+        view
+        returns (IEscrow.Settlement memory)
+    {
+        IEscrow.Order memory order = escrow.getOrder(orderId);
+        IEscrow.Milestone memory milestone = escrow.getMilestone(orderId, id);
+        return IEscrow.Settlement(
+            orderId,
+            id,
+            milestone.version,
+            order.asset,
+            bound(splitSeed, 0, milestone.amount),
+            keccak256("mutual"),
+            uint64(block.timestamp)
+        );
     }
 }

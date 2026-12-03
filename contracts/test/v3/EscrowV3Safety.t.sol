@@ -8,22 +8,9 @@ import {ReentrantReceiverV3} from "./mocks/AccountsV3.sol";
 import {SigningV3Fixture} from "./helpers/SigningV3Fixture.sol";
 
 contract EscrowV3SafetyTest is SigningV3Fixture {
-    function _settledFor(address provider, uint256 amount) private returns (uint256 orderId) {
-        IEscrow.OrderInput memory input = _input(address(0), _amounts(amount));
-        input.provider = provider;
-        vm.prank(customer);
-        orderId = escrow.createOrder{value: amount}(input);
-        vm.prank(provider);
-        escrow.acceptOrder(orderId);
-        vm.prank(provider);
-        escrow.submitMilestone(orderId, 0, EVIDENCE);
-        vm.prank(customer);
-        escrow.approveMilestone(orderId, 0);
-    }
-
     function test_failedNativeTransferRevertsAndKeepsCredit() public {
         RejectingReceiver receiver = new RejectingReceiver();
-        _settledFor(address(receiver), 2 ether);
+        _settledOn(escrow, address(0), 2 ether, address(receiver));
         vm.prank(address(receiver));
         vm.expectRevert(Errors.NativeTransferFailed.selector);
         escrow.withdraw(address(0));
@@ -34,8 +21,8 @@ contract EscrowV3SafetyTest is SigningV3Fixture {
 
     function test_reentrantWithdrawPaysOnce() public {
         ReentrantReceiverV3 attacker = new ReentrantReceiverV3(escrow);
-        _settledFor(address(attacker), 3 ether);
-        _settledFor(providerA, 5 ether);
+        _settledOn(escrow, address(0), 3 ether, address(attacker));
+        _settledOn(escrow, address(0), 5 ether, providerA);
         attacker.pull();
         assertEq(address(attacker).balance, 3 ether);
         assertEq(attacker.receivedCount(), 1);

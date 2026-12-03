@@ -71,6 +71,20 @@ contract EscrowV3StalledPartiesTest is SigningV3Fixture {
         _assertConserved(orderId);
     }
 
+    function test_customerResolvesMutuallyOnlyWithCurrentAssigneeSignature() public {
+        uint256 orderId = _disputedAfterMigration();
+        IEscrow.Settlement memory settlement = _settlement(orderId, 0, 6 ether);
+        vm.prank(customer);
+        vm.expectRevert(Errors.InvalidCounterpartySignature.selector);
+        escrow.resolveMutually(settlement, _signSettlement(settlement, providerAKey));
+        vm.prank(customer);
+        escrow.resolveMutually(settlement, _signSettlement(settlement, providerBKey));
+        assertEq(_claimable(providerB), 6 ether);
+        assertEq(_claimable(providerA), 0);
+        assertEq(_claimable(customer), 4 ether);
+        _assertConserved(orderId);
+    }
+
     function test_resolveDisputeAfterStalledSettleReverts() public {
         uint256 orderId = _disputed(10 ether);
         vm.warp(_cutoff(orderId));
