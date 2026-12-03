@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Address } from "viem";
 import { useConnection, useSignTypedData } from "wagmi";
 
@@ -9,12 +9,14 @@ import { timeText } from "@/components/orders/status";
 import { Card, OrvButton } from "@/components/orv";
 import { QieName } from "@/components/ui/qie-name";
 import type { Clock } from "@/lib/actions";
-import { anyQuoteSigners, parseAnyQuote, serializeAnyQuote, signMigration, withOutgoingSig, type AnyQuote } from "@/lib/any-quote";
+import { parseAnyQuote, serializeAnyQuote, signMigration, withOutgoingSig, type AnyQuote } from "@/lib/any-quote";
 import { planConsent } from "@/lib/consent";
 import type { EscrowVersion } from "@/lib/deployment";
 import { downloadJson } from "@/lib/download";
 import type { MilestoneView, OrderView } from "@/lib/order-model";
+import { consentSignatureProblems } from "@/lib/quote-signatures";
 import { useWriteBlocker } from "@/lib/use-escrow-write";
+import { useSignatureProblems } from "@/lib/use-signature-problems";
 
 import { JsonImport } from "./json-import";
 import { QuotePreview } from "./quote-preview";
@@ -26,15 +28,9 @@ export function ConsentTab({ order, milestones, contract, chainId, version, cloc
   const blocker = useWriteBlocker();
   const sign = useSignTypedData();
   const [quote, setQuote] = useState<AnyQuote | null>(null);
-  const [signatureProblem, setSignatureProblem] = useState<string | null>(null);
-  useEffect(() => {
-    if (quote === null) return;
-    void anyQuoteSigners(quote).then(({ replacement }) =>
-      setSignatureProblem(replacement.toLowerCase() === quote.quote.migration.replacement.toLowerCase() ? null : "The replacement signature does not match the named replacement."),
-    );
-  }, [quote]);
+  const signatures = useSignatureProblems(quote, consentSignatureProblems);
   const plan = quote === null || clock === null ? null : planConsent(quote, order, milestones, { chainId, contract, clock, version });
-  const problems = [...(plan?.problems ?? []), ...(signatureProblem === null ? [] : [signatureProblem])];
+  const problems = [...(plan?.problems ?? []), ...signatures.problems];
   const migration = quote?.quote.migration;
   const isOutgoing = migration !== undefined && connection.address !== undefined && connection.address.toLowerCase() === migration.outgoing.toLowerCase();
   const signing = plan?.signing ?? null;
@@ -43,7 +39,7 @@ export function ConsentTab({ order, milestones, contract, chainId, version, cloc
       <p className="text-[13px] leading-[1.5] text-orv-ink-2">
         For delegation before the overdue cutoff, the outgoing provider signs the same quote. Once you sign, the customer can move this work away from you. Work you already submitted can never be moved.
       </p>
-      <JsonImport label="Signed quote from the replacement" hint="Checked against this order before you can sign." parse={parseAnyQuote} onParsed={(value) => { setQuote(value); setSignatureProblem(null); }} />
+      <JsonImport label="Signed quote from the replacement" hint="Checked against this order before you can sign." parse={parseAnyQuote} onParsed={setQuote} />
       {problems.map((problem) => <Banner key={problem} tone="danger">{problem}</Banner>)}
       {quote !== null && migration !== undefined && signing !== null && problems.length === 0 ? (
         <>
@@ -62,7 +58,7 @@ export function ConsentTab({ order, milestones, contract, chainId, version, cloc
           <div className="flex flex-wrap items-center gap-2">
             <OrvButton
               size="sm"
-              disabled={!isOutgoing || blocker !== null}
+              disabled={!isOutgoing || signatures.pending || blocker !== null}
               pending={sign.isPending}
               onClick={() =>
                 void signMigration(sign, signing).then((outgoingSig) =>

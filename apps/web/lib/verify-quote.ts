@@ -1,5 +1,5 @@
 import type { MigrationItem, SignedQuote } from "@secondline/protocol";
-import type { Address, Hex } from "viem";
+import { zeroHash, type Address, type Hex } from "viem";
 
 import type { Clock } from "./actions";
 import type { MilestoneView, OrderView } from "./order-model";
@@ -17,6 +17,7 @@ export type QuoteTerms = {
     readonly replacement: Address;
     readonly asset: Address;
     readonly termsHash: Hex;
+    readonly handoffHash: Hex;
     readonly expiry: bigint;
   };
 };
@@ -30,6 +31,8 @@ export const maxQuoteHours = 168;
 const clockSkewSeconds = 3_600n;
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+const strictlyIncreasing = (items: readonly MigrationItem[]) => items.every((item, index) => index === 0 || item.id > (items[index - 1]?.id ?? -1));
 
 export function checkQuoteWith<T extends MigrationItem>(
   quote: QuoteTerms,
@@ -49,9 +52,14 @@ export function checkQuoteWith<T extends MigrationItem>(
   if (m.expiry <= context.clock.now) problems.push("The quote has expired.");
   if (m.expiry > context.clock.now + BigInt(maxQuoteHours) * 3_600n + clockSkewSeconds) problems.push("The quote stays valid for more than 7 days. Ask for a shorter one.");
   if (same(m.replacement, order.customer) || same(m.replacement, order.resolver) || same(m.replacement, m.outgoing)) problems.push("The replacement must differ from the customer, resolver and outgoing provider.");
+  if (m.handoffHash === zeroHash) problems.push("The quote has no handoff package digest.");
+  if (!strictlyIncreasing(items)) problems.push("Milestone ids must be strictly increasing.");
   let needsOutgoing = false;
   let savings = 0n;
+  const seen = new Set<number>();
   for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
     const current = milestones[item.id];
     if (current === undefined) {
       problems.push(`M${item.id + 1} does not exist on this order.`);

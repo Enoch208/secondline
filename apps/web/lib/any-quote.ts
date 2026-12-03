@@ -4,14 +4,12 @@ import {
   parseSignedQuote,
   parseSignedQuoteV3,
   quoteSchemaOf,
-  quoteSigners,
-  quoteV3Signers,
   serializeQuote,
   serializeQuoteV3,
   type SignedQuote,
   type SignedQuoteV3,
 } from "@secondline/protocol";
-import type { Address, Hex } from "viem";
+import type { Hex } from "viem";
 import type { UseSignTypedDataReturnType } from "wagmi";
 
 import type { EscrowVersion } from "./deployment";
@@ -36,10 +34,18 @@ export type QuoteRow = {
 
 export type VersionedQuoteContext = QuoteContext & { readonly version: EscrowVersion };
 
+function parseKnown<T>(parse: (text: string) => T, text: string): T {
+  try {
+    return parse(text);
+  } catch (failure) {
+    throw new Error("This quote file is damaged or incomplete.", { cause: failure });
+  }
+}
+
 export function parseAnyQuote(text: string): AnyQuote {
   const schema = quoteSchemaOf(text);
-  if (schema === 1) return { schema, quote: parseSignedQuote(text) };
-  if (schema === 2) return { schema, quote: parseSignedQuoteV3(text) };
+  if (schema === 1) return { schema, quote: parseKnown(parseSignedQuote, text) };
+  if (schema === 2) return { schema, quote: parseKnown(parseSignedQuoteV3, text) };
   throw new Error("This file is not a SECONDLINE quote.");
 }
 
@@ -53,10 +59,6 @@ export function checkAnyQuote(q: AnyQuote, order: OrderView, milestones: readonl
   const mismatch = quoteVersionProblem(q, context.version);
   if (mismatch !== null) return { problems: [mismatch], needsOutgoing: false, savings: 0n };
   return q.schema === 1 ? checkQuote(q.quote, order, milestones, context) : checkQuoteV3(q.quote, order, milestones, context);
-}
-
-export function anyQuoteSigners(q: AnyQuote): Promise<{ replacement: Address; outgoing: Address | null }> {
-  return q.schema === 1 ? quoteSigners(q.quote) : quoteV3Signers(q.quote);
 }
 
 export function quoteRows(q: AnyQuote): readonly QuoteRow[] {

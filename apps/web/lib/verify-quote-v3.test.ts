@@ -1,5 +1,5 @@
 import { itemsHash, serializeQuote, serializeQuoteV3, type MigrationItem, type SignedQuote, type SignedQuoteV3 } from "@secondline/protocol";
-import { zeroHash, type Address } from "viem";
+import { zeroHash, type Address, type Hex } from "viem";
 import { describe, expect, it } from "vitest";
 
 import type { Clock } from "./actions";
@@ -14,6 +14,7 @@ const resolver: Address = "0x00000000000000000000000000000000000000e1";
 const stranger: Address = "0x00000000000000000000000000000000000000d1";
 const escrow: Address = "0x087780141702e87917bC1606dbEa341654a7D527";
 const native: Address = "0x0000000000000000000000000000000000000000";
+const handoffHash: Hex = "0x4444444444444444444444444444444444444444444444444444444444444444";
 
 const order: OrderView = {
   id: 5n, customer, originalProvider: outgoing, resolver, asset: native,
@@ -30,13 +31,15 @@ const milestones: readonly MilestoneView[] = [milestone(0), milestone(1)];
 const clock: Clock = { now: 1_000n, review: 172_800n, grace: 86_400n, reviewFrom: "laterOfSubmissionAndDue", resolution: 1_209_600n };
 const context = { chainId: 1990, contract: escrow, clock };
 
-const quoteV3 = (overrides: { expiry?: bigint; chainId?: number } = {}): SignedQuoteV3 => ({
+const v3Item = (id: number) => ({ id, version: 3n, oldAmount: 100n, oldDueAt: 2_000n, newAmount: 90n, newDueAt: 9_000n });
+
+const quoteV3 = (overrides: { expiry?: bigint; chainId?: number; items?: SignedQuoteV3["migration"]["items"]; handoffHash?: Hex } = {}): SignedQuoteV3 => ({
   chainId: overrides.chainId ?? 1990,
   contract: escrow,
   migration: {
     orderId: 5n, outgoing, replacement, asset: native,
-    items: [{ id: 0, version: 3n, oldAmount: 100n, oldDueAt: 2_000n, newAmount: 90n, newDueAt: 9_000n }],
-    termsHash: zeroHash, handoffHash: zeroHash, expiry: overrides.expiry ?? 5_000n,
+    items: overrides.items ?? [v3Item(0)],
+    termsHash: zeroHash, handoffHash: overrides.handoffHash ?? handoffHash, expiry: overrides.expiry ?? 5_000n,
   },
   replacementSig: "0x00",
   outgoingSig: null,
@@ -45,7 +48,7 @@ const quoteV3 = (overrides: { expiry?: bigint; chainId?: number } = {}): SignedQ
 const v1Items: readonly MigrationItem[] = [{ id: 0, oldAmount: 100n, oldDueAt: 2_000n, newAmount: 90n, newDueAt: 9_000n }];
 const quoteV1: SignedQuote = {
   chainId: 1990, contract: escrow,
-  migration: { orderId: 5n, revision: 3n, outgoing, replacement, asset: native, itemsHash: itemsHash(v1Items), termsHash: zeroHash, handoffHash: zeroHash, expiry: 5_000n },
+  migration: { orderId: 5n, revision: 3n, outgoing, replacement, asset: native, itemsHash: itemsHash(v1Items), termsHash: zeroHash, handoffHash, expiry: 5_000n },
   items: v1Items,
   replacementSig: "0x00",
   outgoingSig: null,
@@ -79,6 +82,15 @@ describe("v3 quotes are checked per milestone version, not per order revision", 
     const overdue = { ...context, clock: { ...clock, now: 2_000n + clock.grace } };
     expect(checkQuoteV3(quoteV3({ expiry: 90_000n }), order, milestones, overdue).needsOutgoing).toBe(false);
   });
+
+  it("refuses milestone ids that are not strictly increasing and counts a repeat once", () => {
+    expect(checkQuoteV3(quoteV3({ items: [v3Item(1), v3Item(0)] }), order, milestones, context).problems).toEqual(["Milestone ids must be strictly increasing."]);
+    expect(checkQuoteV3(quoteV3({ items: [v3Item(0), v3Item(0)] }), order, milestones, context)).toEqual({ problems: ["Milestone ids must be strictly increasing."], needsOutgoing: true, savings: 10n });
+  });
+
+  it("refuses a quote without a handoff package digest", () => {
+    expect(checkQuoteV3(quoteV3({ handoffHash: zeroHash }), order, milestones, context).problems).toEqual(["The quote has no handoff package digest."]);
+  });
 });
 
 describe("a quote file only runs on the escrow version it was made for", () => {
@@ -108,8 +120,12 @@ describe("quote files are read by their own schema", () => {
     }
   });
 
-  it("still refuses a v3 body labelled quote/1", () => {
-    const relabelled = JSON.stringify({ ...serializeQuoteV3(quoteV3()), schema: "secondline.quote/1" });
-    expect(() => parseAnyQuote(relabelled)).toThrow();
+  it("answers in one sentence when a quote file is damaged", () => {
+    const damaged = new Error("This quote file is damaged or incomplete.");
+    const v3 = serializeQuoteV3(quoteV3());
+    expect(() => parseAnyQuote(JSON.stringify({ ...v3, schema: "secondline.quote/1" }))).toThrow(damaged);
+    expect(() => parseAnyQuote(JSON.stringify({ ...v3, migration: { ...v3.migration, items: [] } }))).toThrow(damaged);
+    const v1 = serializeQuote(quoteV1);
+    expect(() => parseAnyQuote(JSON.stringify({ ...v1, items: [{ ...v1.items[0]!, newAmount: "1" }] }))).toThrow(damaged);
   });
 });

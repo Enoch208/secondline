@@ -1,5 +1,5 @@
 import { migrationV3Types, type SignedQuote, type SignedQuoteV3 } from "@secondline/protocol";
-import { zeroHash, type Address } from "viem";
+import { zeroHash, type Address, type Hex } from "viem";
 import { describe, expect, it } from "vitest";
 
 import type { Clock } from "./actions";
@@ -14,6 +14,7 @@ const resolver: Address = "0x00000000000000000000000000000000000000e1";
 const escrow: Address = "0x087780141702e87917bC1606dbEa341654a7D527";
 const foreign: Address = "0x00000000000000000000000000000000000000ff";
 const native: Address = "0x0000000000000000000000000000000000000000";
+const handoffHash: Hex = "0x4444444444444444444444444444444444444444444444444444444444444444";
 
 const order: OrderView = {
   id: 5n, customer, originalProvider: outgoing, resolver, asset: native,
@@ -38,7 +39,7 @@ const quote = (overrides: { orderId?: bigint; chainId?: number; contract?: Addre
   contract: overrides.contract ?? escrow,
   migration: {
     orderId: overrides.orderId ?? 5n, revision: 3n, outgoing, replacement, asset: native,
-    itemsHash: zeroHash, termsHash: zeroHash, handoffHash: zeroHash, expiry: overrides.expiry ?? 5_000n,
+    itemsHash: zeroHash, termsHash: zeroHash, handoffHash, expiry: overrides.expiry ?? 5_000n,
   },
   items: [{ id: 0, oldAmount: 100n, oldDueAt: 2_000n, newAmount: 90n, newDueAt: 9_000n }],
   replacementSig: "0x00",
@@ -51,7 +52,7 @@ const quoteV3 = (overrides: { chainId?: number; contract?: Address } = {}): Sign
   migration: {
     orderId: 5n, outgoing, replacement, asset: native,
     items: [{ id: 0, version: 3n, oldAmount: 100n, oldDueAt: 2_000n, newAmount: 90n, newDueAt: 9_000n }],
-    termsHash: zeroHash, handoffHash: zeroHash, expiry: 5_000n,
+    termsHash: zeroHash, handoffHash, expiry: 5_000n,
   },
   replacementSig: "0x00",
   outgoingSig: null,
