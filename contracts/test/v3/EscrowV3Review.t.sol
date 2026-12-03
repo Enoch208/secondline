@@ -81,10 +81,10 @@ contract EscrowV3ReviewTest is EscrowV3Fixture {
         vm.prank(customer);
         vm.expectRevert(abi.encodeWithSelector(Errors.MilestoneNotSubmitted.selector, 0));
         escrow.approveMilestone(orderId, 0);
-        uint64 revision = _order(orderId).revision;
+        uint64 version = _milestone(orderId, 0).version;
         vm.prank(customer);
         vm.expectRevert(abi.encodeWithSelector(Errors.MilestoneNotOpen.selector, 0));
-        escrow.refundOpen(orderId, 0, revision, 0, "");
+        escrow.refundOpen(orderId, 0, version, 0, "");
         _assertConserved(orderId);
     }
 

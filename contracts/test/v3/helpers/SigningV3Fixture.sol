@@ -33,7 +33,7 @@ abstract contract SigningV3Fixture is EscrowV3Fixture {
         returns (IEscrow.MigrationItem memory)
     {
         IEscrow.Milestone memory milestone = _milestone(orderId, id);
-        return IEscrow.MigrationItem(id, milestone.amount, milestone.dueAt, newAmount, newDueAt);
+        return IEscrow.MigrationItem(id, milestone.version, milestone.amount, milestone.dueAt, newAmount, newDueAt);
     }
 
     function _items(IEscrow.MigrationItem memory first) internal pure returns (IEscrow.MigrationItem[] memory items) {
@@ -59,27 +59,21 @@ abstract contract SigningV3Fixture is EscrowV3Fixture {
         IEscrow.Order memory order = _order(orderId);
         return IEscrow.Migration({
             orderId: orderId,
-            revision: order.revision,
             outgoing: outgoing,
             replacement: replacement,
             asset: order.asset,
-            itemsHash: keccak256(abi.encode(items)),
+            items: items,
             termsHash: order.termsHash,
             handoffHash: HANDOFF,
             expiry: uint64(block.timestamp + 1 hours)
         });
     }
 
-    function _execute(
-        IEscrow.Migration memory offer,
-        IEscrow.MigrationItem[] memory items,
-        uint256 replacementKey,
-        uint256 outgoingKey
-    ) internal {
+    function _execute(IEscrow.Migration memory offer, uint256 replacementKey, uint256 outgoingKey) internal {
         bytes32 digest = _migrationDigest(offer);
         bytes memory outgoingSig = outgoingKey == 0 ? bytes("") : _sign(outgoingKey, digest);
         vm.prank(customer);
-        escrow.migrate(offer, items, _sign(replacementKey, digest), outgoingSig);
+        escrow.migrate(offer, _sign(replacementKey, digest), outgoingSig);
     }
 
     function _refundConsent(uint256 orderId, uint16 id, uint256 signerKey, uint64 expiry)
@@ -87,9 +81,9 @@ abstract contract SigningV3Fixture is EscrowV3Fixture {
         view
         returns (bytes memory)
     {
-        IEscrow.Order memory order = _order(orderId);
-        uint256 amount = _milestone(orderId, id).amount;
-        bytes32 structHash = DigestsV3.refundConsent(orderId, id, order.revision, order.asset, amount, expiry);
+        IEscrow.Milestone memory milestone = _milestone(orderId, id);
+        bytes32 structHash =
+            DigestsV3.refundConsent(orderId, id, milestone.version, _order(orderId).asset, milestone.amount, expiry);
         return _sign(signerKey, _typed(_domain(block.chainid, address(escrow)), structHash));
     }
 
@@ -98,12 +92,11 @@ abstract contract SigningV3Fixture is EscrowV3Fixture {
         view
         returns (IEscrow.Settlement memory)
     {
-        IEscrow.Order memory order = _order(orderId);
         return IEscrow.Settlement(
             orderId,
             id,
-            order.revision,
-            order.asset,
+            _milestone(orderId, id).version,
+            _order(orderId).asset,
             providerAmount,
             keccak256("mutual"),
             uint64(block.timestamp + 1 hours)

@@ -19,7 +19,7 @@ contract EscrowV3TokenTest is SigningV3Fixture {
         escrow.approveMilestone(orderId, 0);
         vm.warp(uint256(_dueAt(1)) + GRACE);
         IEscrow.MigrationItem[] memory items = _items(_item(orderId, 1, 500e6, uint64(block.timestamp + 3 days)));
-        _execute(_offer(orderId, providerA, providerB, items), items, providerBKey, 0);
+        _execute(_offer(orderId, providerA, providerB, items), providerBKey, 0);
         _submit(orderId, 1, providerB);
         vm.prank(customer);
         escrow.approveMilestone(orderId, 1);
@@ -88,6 +88,12 @@ contract EscrowV3TokenTest is SigningV3Fixture {
         vm.prank(customer);
         vm.expectRevert(abi.encodeWithSelector(Errors.UnsupportedAsset.selector, address(token)));
         nativeOnly.createOrder(input);
+    }
+
+    function test_nativeOnlyDeploymentHasNoToken() public {
+        SecondlineEscrowV3 nativeOnly = new SecondlineEscrowV3(address(0), NATIVE_CAP, 0, REVIEW, GRACE, RESOLUTION);
+        assertEq(nativeOnly.token(), address(0));
+        assertEq(nativeOnly.capOf(address(0)), NATIVE_CAP);
     }
 
     function test_unsolicitedTokenTransferCreatesNoCredit() public {

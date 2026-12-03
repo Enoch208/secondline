@@ -62,30 +62,30 @@ interface ISecondlineEscrowV3 {
         MilestoneStatus status;
     }
 
-    struct Migration {
-        uint256 orderId;
-        uint64 revision;
-        address outgoing;
-        address replacement;
-        address asset;
-        bytes32 itemsHash;
-        bytes32 termsHash;
-        bytes32 handoffHash;
-        uint64 expiry;
-    }
-
     struct MigrationItem {
         uint16 id;
+        uint64 version;
         uint256 oldAmount;
         uint64 oldDueAt;
         uint256 newAmount;
         uint64 newDueAt;
     }
 
+    struct Migration {
+        uint256 orderId;
+        address outgoing;
+        address replacement;
+        address asset;
+        MigrationItem[] items;
+        bytes32 termsHash;
+        bytes32 handoffHash;
+        uint64 expiry;
+    }
+
     struct Settlement {
         uint256 orderId;
         uint16 milestoneId;
-        uint64 revision;
+        uint64 version;
         address asset;
         uint256 providerAmount;
         bytes32 resolutionHash;
@@ -155,16 +155,11 @@ interface ISecondlineEscrowV3 {
     function approveMilestone(uint256 orderId, uint16 id) external;
     function disputeMilestone(uint256 orderId, uint16 id, bytes32 reasonHash) external;
     function claimUncontested(uint256 orderId, uint16 id) external;
-    function migrate(
-        Migration calldata offer,
-        MigrationItem[] calldata items,
-        bytes calldata replacementSig,
-        bytes calldata outgoingSig
-    ) external;
+    function migrate(Migration calldata offer, bytes calldata replacementSig, bytes calldata outgoingSig) external;
     function refundOpen(
         uint256 orderId,
         uint16 id,
-        uint64 expectedRevision,
+        uint64 expectedVersion,
         uint64 expiry,
         bytes calldata outgoingConsent
     ) external;
@@ -185,4 +180,14 @@ interface ISecondlineEscrowV3 {
     function escrowedByAsset(address asset) external view returns (uint256);
     function claimableByAsset(address asset) external view returns (uint256);
     function domainSeparator() external view returns (bytes32);
+    function migrationDigest(Migration calldata offer) external view returns (bytes32);
+    function refundConsentDigest(
+        uint256 orderId,
+        uint16 milestoneId,
+        uint64 version,
+        address asset,
+        uint256 amount,
+        uint64 expiry
+    ) external view returns (bytes32);
+    function settlementDigest(Settlement calldata settlement) external view returns (bytes32);
 }

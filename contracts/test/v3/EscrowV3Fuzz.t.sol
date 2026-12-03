@@ -39,7 +39,7 @@ contract EscrowV3FuzzTest is SigningV3Fixture {
         vm.warp(block.timestamp + elapsed);
         bool overdue = block.timestamp >= uint256(_dueAt(0)) + GRACE;
         IEscrow.MigrationItem[] memory items = _items(_item(orderId, 0, newAmount, uint64(block.timestamp + 1 days)));
-        _execute(_offer(orderId, providerA, providerB, items), items, providerBKey, overdue ? 0 : providerAKey);
+        _execute(_offer(orderId, providerA, providerB, items), providerBKey, overdue ? 0 : providerAKey);
         assertEq(_claimable(customer), oldAmount - newAmount);
         assertEq(_milestone(orderId, 0).amount, newAmount);
         _submit(orderId, 0, providerB);

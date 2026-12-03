@@ -36,17 +36,25 @@ contract EscrowV3VersionsTest is SigningV3Fixture {
         uint256 refunded = _activeNative(_amounts(4 ether, 6 ether));
         uint256 moved = _activeNative(_amounts(4 ether, 6 ether));
         vm.warp(uint256(_dueAt(1)) + GRACE);
-        uint64 revision = _order(refunded).revision;
         vm.prank(customer);
-        escrow.refundOpen(refunded, 0, revision, 0, "");
+        escrow.refundOpen(refunded, 0, 1, 0, "");
         assertEq(_milestone(refunded, 0).version, 2);
         assertEq(_milestone(refunded, 1).version, 1);
         uint64 newDue = uint64(block.timestamp + 7 days);
         IEscrow.MigrationItem[] memory items =
             _items(_item(moved, 0, 3 ether, newDue), _item(moved, 1, 5 ether, newDue));
-        _execute(_offer(moved, providerA, providerB, items), items, providerBKey, 0);
+        _execute(_offer(moved, providerA, providerB, items), providerBKey, 0);
         assertEq(_milestone(moved, 0).version, 2);
         assertEq(_milestone(moved, 1).version, 2);
+    }
+
+    function test_singleItemMigrationBumpsOnlyMovedMilestone() public {
+        uint256 orderId = _activeNative(_amounts(4 ether, 6 ether));
+        IEscrow.MigrationItem[] memory items = _items(_item(orderId, 1, 5 ether, _dueAt(1)));
+        _execute(_offer(orderId, providerA, providerB, items), providerBKey, providerAKey);
+        assertEq(_milestone(orderId, 1).version, 2);
+        assertEq(_milestone(orderId, 0).version, 1);
+        assertEq(_milestone(orderId, 0).assignee, providerA);
     }
 
     function test_cancelBumpsEveryMilestone() public {

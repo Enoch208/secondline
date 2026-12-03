@@ -20,7 +20,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
         );
         vm.expectEmit(address(escrow));
         emit IEscrow.OrderMigrated(orderId, providerA, providerB, _migrationDigest(offer), HANDOFF, 10 ether, true, 4);
-        _execute(offer, items, providerBKey, 0);
+        _execute(offer, providerBKey, 0);
         _submit(orderId, 1, providerB);
         vm.prank(customer);
         escrow.approveMilestone(orderId, 1);
@@ -44,7 +44,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
         IEscrow.Migration memory offer = _offer(orderId, providerA, providerB, items);
         vm.expectEmit(address(escrow));
         emit IEscrow.OrderMigrated(orderId, providerA, providerB, _migrationDigest(offer), HANDOFF, 2 ether, false, 2);
-        _execute(offer, items, providerBKey, providerAKey);
+        _execute(offer, providerBKey, providerAKey);
         IEscrow.Milestone memory first = _milestone(orderId, 0);
         assertEq(first.assignee, providerB);
         assertEq(first.amount, 8 ether);
@@ -60,7 +60,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
     function test_oldProviderLosesAuthorityAfterMigration() public {
         uint256 orderId = _activeNative(_amounts(10 ether));
         IEscrow.MigrationItem[] memory items = _items(_item(orderId, 0, 10 ether, _dueAt(0)));
-        _execute(_offer(orderId, providerA, providerB, items), items, providerBKey, providerAKey);
+        _execute(_offer(orderId, providerA, providerB, items), providerBKey, providerAKey);
         vm.prank(providerA);
         vm.expectRevert(abi.encodeWithSelector(Errors.NotAssignee.selector, providerA));
         escrow.submitMilestone(orderId, 0, EVIDENCE);
@@ -83,7 +83,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
         bytes memory replacementSig = _sign(providerBKey, _migrationDigest(offer));
         vm.prank(customer);
         vm.expectRevert(Errors.InvalidOutgoingSignature.selector);
-        escrow.migrate(offer, items, replacementSig, "");
+        escrow.migrate(offer, replacementSig, "");
     }
 
     function test_mixedCutoffBatchRequiresOutgoingSignature() public {
@@ -96,8 +96,8 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
         bytes memory replacementSig = _sign(providerBKey, _migrationDigest(offer));
         vm.prank(customer);
         vm.expectRevert(Errors.InvalidOutgoingSignature.selector);
-        escrow.migrate(offer, items, replacementSig, "");
-        _execute(offer, items, providerBKey, providerAKey);
+        escrow.migrate(offer, replacementSig, "");
+        _execute(offer, providerBKey, providerAKey);
         assertEq(_claimable(customer), 5 ether);
     }
 
@@ -117,7 +117,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
             bytes memory outgoingSig = _sign(providerAKey, digest);
             vm.prank(customer);
             vm.expectRevert(abi.encodeWithSelector(Errors.MilestoneNotOpen.selector, id));
-            escrow.migrate(offer, items, replacementSig, outgoingSig);
+            escrow.migrate(offer, replacementSig, outgoingSig);
         }
     }
 
@@ -131,7 +131,7 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
         bytes memory outgoingSig = _sign(providerAKey, digest);
         vm.prank(customer);
         vm.expectRevert(abi.encodeWithSelector(Errors.InvalidNewAmount.selector, 1));
-        escrow.migrate(offer, items, replacementSig, outgoingSig);
+        escrow.migrate(offer, replacementSig, outgoingSig);
         assertEq(_milestone(orderId, 0).assignee, providerA);
         assertEq(_milestone(orderId, 0).amount, 10 ether);
         assertEq(_claimable(customer), 0);
@@ -141,11 +141,11 @@ contract EscrowV3MigrationTest is SigningV3Fixture {
     function test_chainedMigrationToSecondSpecialist() public {
         uint256 orderId = _activeNative(_amounts(10 ether, 20 ether));
         IEscrow.MigrationItem[] memory items = _items(_item(orderId, 0, 9 ether, _dueAt(0)));
-        _execute(_offer(orderId, providerA, providerB, items), items, providerBKey, providerAKey);
+        _execute(_offer(orderId, providerA, providerB, items), providerBKey, providerAKey);
         items = _items(_item(orderId, 1, 18 ether, _dueAt(1)));
-        _execute(_offer(orderId, providerA, providerC, items), items, providerCKey, providerAKey);
+        _execute(_offer(orderId, providerA, providerC, items), providerCKey, providerAKey);
         items = _items(_item(orderId, 0, 7 ether, _dueAt(0)));
-        _execute(_offer(orderId, providerB, providerC, items), items, providerCKey, providerBKey);
+        _execute(_offer(orderId, providerB, providerC, items), providerCKey, providerBKey);
         assertEq(_milestone(orderId, 0).assignee, providerC);
         assertEq(_milestone(orderId, 1).assignee, providerC);
         assertEq(_claimable(customer), 5 ether);

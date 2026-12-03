@@ -77,9 +77,9 @@ contract EscrowV3SafetyTest is SigningV3Fixture {
         bytes memory outgoingSig = _sign(providerAKey, digest);
         vm.prank(customer);
         vm.expectRevert(Errors.InvalidReplacementSignature.selector);
-        escrow.migrate(offer, items, _sign(providerCKey, digest), outgoingSig);
+        escrow.migrate(offer, _sign(providerCKey, digest), outgoingSig);
         vm.prank(customer);
-        escrow.migrate(offer, items, _sign(providerBKey, digest), outgoingSig);
+        escrow.migrate(offer, _sign(providerBKey, digest), outgoingSig);
         assertEq(_milestone(orderId, 0).assignee, address(wallet));
     }
 
@@ -90,25 +90,30 @@ contract EscrowV3SafetyTest is SigningV3Fixture {
     }
 
     function test_digestMatchesIndependentEip712Encoder() public {
-        uint256 orderId = _activeNative(_amounts(10 ether));
-        IEscrow.MigrationItem[] memory items = _items(_item(orderId, 0, 9 ether, _dueAt(0)));
+        uint256 orderId = _activeNative(_amounts(10 ether, 20 ether));
+        IEscrow.MigrationItem[] memory items =
+            _items(_item(orderId, 0, 9 ether, _dueAt(0)), _item(orderId, 1, 20 ether, _dueAt(1) + 1 days));
         IEscrow.Migration memory offer = _offer(orderId, providerA, providerB, items);
         string memory json = string.concat(
             '{"types":{"EIP712Domain":[{"name":"name","type":"string"},{"name":"version","type":"string"},',
             '{"name":"chainId","type":"uint256"},{"name":"verifyingContract","type":"address"}],',
-            '"Migration":[{"name":"orderId","type":"uint256"},{"name":"revision","type":"uint64"},',
-            '{"name":"outgoing","type":"address"},{"name":"replacement","type":"address"},',
-            '{"name":"asset","type":"address"},{"name":"itemsHash","type":"bytes32"},',
-            '{"name":"termsHash","type":"bytes32"},{"name":"handoffHash","type":"bytes32"},',
-            '{"name":"expiry","type":"uint64"}]},"primaryType":"Migration",',
+            '"Migration":[{"name":"orderId","type":"uint256"},{"name":"outgoing","type":"address"},',
+            '{"name":"replacement","type":"address"},{"name":"asset","type":"address"},',
+            '{"name":"items","type":"MigrationItem[]"},{"name":"termsHash","type":"bytes32"},',
+            '{"name":"handoffHash","type":"bytes32"},{"name":"expiry","type":"uint64"}],',
+            '"MigrationItem":[{"name":"id","type":"uint16"},{"name":"version","type":"uint64"},',
+            '{"name":"oldAmount","type":"uint256"},{"name":"oldDueAt","type":"uint64"},',
+            '{"name":"newAmount","type":"uint256"},{"name":"newDueAt","type":"uint64"}]},"primaryType":"Migration",',
             _jsonDomain(),
             _jsonMessage(offer)
         );
         bytes32 digest = vm.eip712HashTypedData(json);
         assertEq(digest, _migrationDigest(offer));
+        assertEq(digest, escrow.migrationDigest(offer));
         vm.prank(customer);
-        escrow.migrate(offer, items, _sign(providerBKey, digest), _sign(providerAKey, digest));
+        escrow.migrate(offer, _sign(providerBKey, digest), _sign(providerAKey, digest));
         assertEq(_milestone(orderId, 0).assignee, providerB);
+        assertEq(_milestone(orderId, 1).assignee, providerB);
     }
 
     function _jsonDomain() private view returns (string memory) {
@@ -126,19 +131,17 @@ contract EscrowV3SafetyTest is SigningV3Fixture {
             string.concat(
                 '"message":{"orderId":',
                 vm.toString(offer.orderId),
-                ',"revision":',
-                vm.toString(uint256(offer.revision)),
                 ',"outgoing":"',
                 vm.toString(offer.outgoing),
                 '","replacement":"',
                 vm.toString(offer.replacement),
                 '","asset":"',
-                vm.toString(offer.asset)
+                vm.toString(offer.asset),
+                '","items":',
+                _jsonItems(offer.items)
             ),
             string.concat(
-                '","itemsHash":"',
-                vm.toString(offer.itemsHash),
-                '","termsHash":"',
+                ',"termsHash":"',
                 vm.toString(offer.termsHash),
                 '","handoffHash":"',
                 vm.toString(offer.handoffHash),
@@ -147,5 +150,22 @@ contract EscrowV3SafetyTest is SigningV3Fixture {
                 "}}"
             )
         );
+    }
+
+    function _jsonItems(IEscrow.MigrationItem[] memory items) private pure returns (string memory json) {
+        for (uint256 i; i < items.length; ++i) {
+            IEscrow.MigrationItem memory item = items[i];
+            json = string.concat(
+                json,
+                i == 0 ? "[" : ",",
+                string.concat(
+                    '{"id":', vm.toString(uint256(item.id)), ',"version":', vm.toString(uint256(item.version))
+                ),
+                string.concat(',"oldAmount":"', vm.toString(item.oldAmount), '","oldDueAt":'),
+                string.concat(vm.toString(uint256(item.oldDueAt)), ',"newAmount":"', vm.toString(item.newAmount)),
+                string.concat('","newDueAt":', vm.toString(uint256(item.newDueAt)), "}")
+            );
+        }
+        json = string.concat(json, "]");
     }
 }

@@ -102,7 +102,13 @@ contract EscrowV3Handler is HandlerBaseV3 {
         uint256 providerAmount = bound(splitSeed, 0, milestone.amount);
         if (mutual) {
             IEscrow.Settlement memory value = IEscrow.Settlement(
-                orderId, id, order.revision, order.asset, providerAmount, keccak256("mutual"), uint64(block.timestamp)
+                orderId,
+                id,
+                milestone.version,
+                order.asset,
+                providerAmount,
+                keccak256("mutual"),
+                uint64(block.timestamp)
             );
             bytes memory signature = _sign(milestone.assignee, DigestsV3.settlement(value));
             vm.prank(customer);
@@ -122,13 +128,13 @@ contract EscrowV3Handler is HandlerBaseV3 {
         uint64 expiry = uint64(block.timestamp + 1 hours);
         if (consented) {
             bytes32 structHash =
-                DigestsV3.refundConsent(orderId, id, order.revision, order.asset, milestone.amount, expiry);
+                DigestsV3.refundConsent(orderId, id, milestone.version, order.asset, milestone.amount, expiry);
             consent = _sign(milestone.assignee, structHash);
         } else if (block.timestamp < _cutoff(milestone)) {
             vm.warp(_cutoff(milestone));
         }
         vm.prank(customer);
-        escrow.refundOpen(orderId, id, order.revision, expiry, consent);
+        escrow.refundOpen(orderId, id, milestone.version, expiry, consent);
         _terminal(orderId, id);
     }
 
@@ -139,15 +145,14 @@ contract EscrowV3Handler is HandlerBaseV3 {
         IEscrow.MigrationItem[] memory items = new IEscrow.MigrationItem[](1);
         uint64 newDueAt = uint64(block.timestamp + 3 days);
         items[0] = IEscrow.MigrationItem(
-            id, milestone.amount, milestone.dueAt, bound(amountSeed, 1, milestone.amount), newDueAt
+            id, milestone.version, milestone.amount, milestone.dueAt, bound(amountSeed, 1, milestone.amount), newDueAt
         );
         IEscrow.Migration memory offer = IEscrow.Migration(
             orderId,
-            order.revision,
             milestone.assignee,
             _otherProvider(milestone.assignee, replacementSeed),
             order.asset,
-            keccak256(abi.encode(items)),
+            items,
             order.termsHash,
             HANDOFF,
             uint64(block.timestamp + 1 hours)
@@ -156,7 +161,7 @@ contract EscrowV3Handler is HandlerBaseV3 {
         bytes memory replacementSig = _sign(offer.replacement, structHash);
         bytes memory outgoingSig = _sign(offer.outgoing, structHash);
         vm.prank(customer);
-        escrow.migrate(offer, items, replacementSig, outgoingSig);
+        escrow.migrate(offer, replacementSig, outgoingSig);
         migrations += 1;
     }
 

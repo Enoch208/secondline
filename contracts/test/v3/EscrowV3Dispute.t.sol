@@ -106,8 +106,8 @@ contract EscrowV3DisputeTest is SigningV3Fixture {
         tampered.resolutionHash = keccak256("tampered");
         _expectMutualRevert(tampered, signature, Errors.InvalidProviderSignature.selector);
         settlement = _settlement(orderId, 0, 4 ether);
-        settlement.revision -= 1;
-        _expectMutualRevert(settlement, _signSettlement(settlement, providerAKey), Errors.StaleRevision.selector);
+        settlement.version -= 1;
+        _expectMutualRevert(settlement, _signSettlement(settlement, providerAKey), Errors.StaleVersion.selector);
         settlement = _settlement(orderId, 0, 4 ether);
         settlement.asset = address(token);
         _expectMutualRevert(settlement, _signSettlement(settlement, providerAKey), Errors.AssetMismatch.selector);

@@ -30,14 +30,13 @@ interface ISecondlineErrorsV3 {
     error DisputeWindowClosed(uint16 id, uint256 cutoff);
     error ReviewWindowOpen(uint16 id, uint256 cutoff);
     error ProviderAmountExceedsMilestone(uint256 providerAmount, uint256 amount);
-    error StaleRevision(uint64 supplied, uint64 current);
+    error StaleVersion(uint16 id, uint64 supplied, uint64 current);
     error SignatureExpired(uint64 expiry);
     error AssetMismatch(address supplied, address expected);
     error TermsMismatch();
     error MissingHandoffHash();
     error InvalidReplacement(address replacement);
     error InvalidItemCount(uint256 count);
-    error ItemsHashMismatch(bytes32 supplied, bytes32 computed);
     error ItemsNotStrictlyIncreasing(uint16 id);
     error AssigneeMismatch(uint16 id);
     error MilestoneSnapshotMismatch(uint16 id);
