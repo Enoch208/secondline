@@ -34,6 +34,19 @@ contract EscrowV3WithdrawTest is EscrowV3Fixture {
         assertEq(_claimable(providerA), 4 ether);
     }
 
+    function test_withdrawToRejectsTheEscrowItself() public {
+        _settledOn(escrow, address(0), 4 ether, providerA);
+        _settledOn(escrow, address(token), 7e6, providerA);
+        vm.startPrank(providerA);
+        vm.expectRevert(Errors.InvalidRecipient.selector);
+        escrow.withdrawTo(address(0), address(escrow));
+        vm.expectRevert(Errors.InvalidRecipient.selector);
+        escrow.withdrawTo(address(token), address(escrow));
+        vm.stopPrank();
+        assertEq(_claimable(providerA), 4 ether);
+        assertEq(escrow.claimable(address(token), providerA), 7e6);
+    }
+
     function test_withdrawToWithoutCreditReverts() public {
         vm.prank(providerA);
         vm.expectRevert(Errors.NothingToWithdraw.selector);

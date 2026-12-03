@@ -78,7 +78,7 @@ abstract contract SecondlineLedgerV3 is ISecondlineEscrowV3, ISecondlineErrorsV3
     }
 
     function _withdraw(address asset, address recipient) private {
-        if (recipient == address(0)) revert InvalidRecipient();
+        if (recipient == address(0) || recipient == address(this)) revert InvalidRecipient();
         uint256 amount = credits[asset][msg.sender];
         if (amount == 0) revert NothingToWithdraw();
         credits[asset][msg.sender] = 0;
