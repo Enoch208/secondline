@@ -7,7 +7,13 @@ import type { Clock } from "./actions";
 import { useEscrowCalls } from "./escrow-context";
 import { useChainTime } from "./use-chain-time";
 
+export type ClockState = { readonly clock: Clock | null; readonly error: string | null };
+
 export function useClock(): Clock | null {
+  return useClockState().clock;
+}
+
+export function useClockState(): ClockState {
   const now = useChainTime();
   const calls = useEscrowCalls();
   const common = { address: calls?.common.address, abi: escrowCommonAbi, chainId: calls?.common.chainId } as const;
@@ -24,9 +30,11 @@ export function useClock(): Clock | null {
     functionName: "resolutionPeriod",
     query: { enabled: v3 !== undefined },
   });
-  if (now === null || reads.data === undefined || calls === null) return null;
+  const failed = reads.error ?? resolution.error;
+  if (failed !== null) return { clock: null, error: `Could not read the escrow's timing rules: ${failed.message}` };
+  if (now === null || reads.data === undefined || calls === null) return { clock: null, error: null };
   const periods = { now, review: BigInt(reads.data[0]), grace: BigInt(reads.data[1]) };
-  if (calls.versioned.version === "v2") return { ...periods, reviewFrom: "submission", resolution: null };
-  if (resolution.data === undefined) return null;
-  return { ...periods, reviewFrom: "laterOfSubmissionAndDue", resolution: BigInt(resolution.data) };
+  if (calls.versioned.version === "v2") return { clock: { ...periods, reviewFrom: "submission", resolution: null }, error: null };
+  if (resolution.data === undefined) return { clock: null, error: null };
+  return { clock: { ...periods, reviewFrom: "laterOfSubmissionAndDue", resolution: BigInt(resolution.data) }, error: null };
 }

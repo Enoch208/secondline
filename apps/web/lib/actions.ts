@@ -19,7 +19,13 @@ export function overdueAt(milestone: MilestoneView, clock: Clock): bigint {
 }
 
 export function reviewEndsAt(milestone: MilestoneView, clock: Clock): bigint {
-  return milestone.submittedAt + clock.review;
+  const start = clock.reviewFrom === "laterOfSubmissionAndDue" && milestone.dueAt > milestone.submittedAt ? milestone.dueAt : milestone.submittedAt;
+  return start + clock.review;
+}
+
+export function stalledAt(milestone: MilestoneView, clock: Clock): bigint | null {
+  if (clock.resolution === null || milestone.status !== "Disputed" || milestone.disputedAt === null) return null;
+  return milestone.disputedAt + clock.resolution;
 }
 
 export function milestoneActions(order: OrderView, milestone: MilestoneView, account: Address | undefined, clock: Clock): MilestoneAction[] {

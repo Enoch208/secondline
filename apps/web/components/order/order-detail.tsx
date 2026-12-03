@@ -17,7 +17,7 @@ import { deployments } from "@/lib/deployment";
 import { useEscrowTarget } from "@/lib/escrow-context";
 import { roleOf } from "@/lib/order-model";
 import { handoffPath } from "@/lib/routes";
-import { useClock } from "@/lib/use-periods";
+import { useClockState } from "@/lib/use-periods";
 import { useOrder } from "@/lib/use-order";
 
 import { MilestonesCard } from "./milestones-card";
@@ -39,7 +39,7 @@ export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
   const connection = useConnection();
   const target = useEscrowTarget();
   const state = useOrder(orderId);
-  const clock = useClock();
+  const { clock, error: clockError } = useClockState();
   const shell = (body: React.ReactNode) => <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 p-6 max-[809.98px]:p-4">{body}</div>;
   if (state.status === "unavailable") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="warning">{deployments.reason}</Banner></>);
   if (state.status === "missing") return shell(<><PageHeader title={`Order #${orderId}`} /><Banner tone="warning">No order exists with this ID on this contract.</Banner></>);
@@ -77,9 +77,10 @@ export function OrderDetail({ orderId }: { readonly orderId: bigint }) {
         <Tile label="Credited to customer" value={amountText(order.customerRefundAllocated, info)} sub="Refunds and handoff savings" />
         <Tile label="Funded" value={amountText(order.funded, info)} sub={`Revision ${order.revision} · ${order.terminalCount}/${order.milestoneCount} done`} />
       </section>
-      <WithdrawCard asset={order.asset} version={version} />
+      {clockError === null ? null : <Banner tone="danger">{clockError}</Banner>}
+      <WithdrawCard version={version} />
       <OrderActions order={order} actions={connection.address === undefined || clock === null ? [] : orderActions(order, connection.address, clock.now)} onDone={refetch} />
-      <MilestonesCard order={order} milestones={milestones} account={connection.address} clock={clock} contract={target.address} onDone={refetch} />
+      <MilestonesCard order={order} milestones={milestones} account={connection.address} clock={clock} clockError={clockError} contract={target.address} onDone={refetch} />
       <Timeline orderId={orderId} version={version} />
     </>,
   );

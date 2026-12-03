@@ -1,7 +1,7 @@
 import { zeroHash, type Address } from "viem";
 import { describe, expect, it } from "vitest";
 
-import { milestoneActions, orderActions, type Clock } from "./actions";
+import { milestoneActions, orderActions, reviewEndsAt, stalledAt, type Clock } from "./actions";
 import type { MilestoneView, OrderView } from "./order-model";
 
 const customer: Address = "0x00000000000000000000000000000000000000c1";
@@ -45,5 +45,38 @@ describe("milestone actions follow the spec boundaries", () => {
     expect(orderActions(order("PendingAcceptance"), provider, 499n)).toEqual(["accept"]);
     expect(orderActions(order("PendingAcceptance"), provider, 500n)).toEqual([]);
     expect(orderActions(order("PendingAcceptance"), customer, 900n)).toEqual(["cancel"]);
+  });
+});
+
+const v3Clock = (now: bigint): Clock => ({ now, review: 100n, grace: 50n, reviewFrom: "laterOfSubmissionAndDue", resolution: 400n });
+
+describe("v3 review timing", () => {
+  it("keeps dispute open until dueAt + review after an early submission and offers no claim before it", () => {
+    const early = milestone("Submitted", 900n);
+    expect(reviewEndsAt(early, v3Clock(0n))).toBe(1_100n);
+    expect(milestoneActions(order("Active"), early, customer, v3Clock(1_099n))).toEqual(["approve", "dispute"]);
+    expect(milestoneActions(order("Active"), early, provider, v3Clock(1_099n))).toEqual([]);
+    expect(milestoneActions(order("Active"), early, customer, v3Clock(1_100n))).toEqual(["approve"]);
+    expect(milestoneActions(order("Active"), early, provider, v3Clock(1_100n))).toEqual(["claim"]);
+  });
+
+  it("counts from the submission when it is later than the due date", () => {
+    expect(reviewEndsAt(milestone("Submitted", 1_200n), v3Clock(0n))).toBe(1_300n);
+  });
+
+  it("leaves the v2 rule unchanged", () => {
+    expect(reviewEndsAt(milestone("Submitted", 900n), clock(0n))).toBe(1_000n);
+  });
+});
+
+describe("stalled settlement", () => {
+  const disputed = { ...milestone("Disputed", 900n), disputedAt: 2_000n };
+  it("is disputedAt + resolution on v3 only when disputed", () => {
+    expect(stalledAt(disputed, v3Clock(0n))).toBe(2_400n);
+    expect(stalledAt(milestone("Submitted", 900n), v3Clock(0n))).toBeNull();
+  });
+  it("is null on v2", () => {
+    expect(stalledAt(disputed, clock(0n))).toBeNull();
+    expect(stalledAt({ ...disputed, disputedAt: null }, v3Clock(0n))).toBeNull();
   });
 });

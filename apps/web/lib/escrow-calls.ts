@@ -25,3 +25,8 @@ export function v2Call(versioned: VersionedCall): EscrowCall<typeof escrowAbi> {
   if (versioned.version === "v2") return versioned.call;
   throw new Error("This step uses the v2 escrow format and cannot run on the v3 escrow. Nothing was sent.");
 }
+
+export function v3Call(versioned: VersionedCall): EscrowCall<typeof escrowV3Abi> {
+  if (versioned.version === "v3") return versioned.call;
+  throw new Error("Sending credit to another address needs the v3 escrow. Nothing was sent.");
+}

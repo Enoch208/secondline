@@ -8,6 +8,7 @@ import { amountText, MilestoneChip, timeText } from "@/components/orders/status"
 import { PageHeader } from "@/components/pages/PageHeader";
 import { Tile, TileSkeleton } from "@/components/pages/Tile";
 import { CopyHex } from "@/components/ui/mono";
+import { reviewEndsAt } from "@/lib/actions";
 import { assetInfo } from "@/lib/assets";
 import { deployments } from "@/lib/deployment";
 import { useEscrowTarget } from "@/lib/escrow-context";
@@ -32,7 +33,7 @@ export function DisputeView({ orderId, milestoneId }: { readonly orderId: bigint
   if (milestone === undefined) return shell(<Banner tone="warning">This milestone does not exist.</Banner>);
   const isResolver = connection.address !== undefined && connection.address.toLowerCase() === state.order.resolver.toLowerCase();
   const info = assetInfo(target.chain, state.order.asset);
-  const reviewEnds = clock === null ? null : milestone.submittedAt + clock.review;
+  const reviewEnds = clock === null ? null : reviewEndsAt(milestone, clock);
   return shell(
     <>
       <section className="grid grid-cols-3 gap-3 max-[809.98px]:grid-cols-1">

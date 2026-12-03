@@ -16,11 +16,12 @@ import { MilestoneActions } from "./milestone-actions";
 
 const zero = /^0x0+$/;
 
-export function MilestonesCard({ order, milestones, account, clock, contract, onDone }: {
+export function MilestonesCard({ order, milestones, account, clock, clockError, contract, onDone }: {
   readonly order: OrderView;
   readonly milestones: readonly MilestoneView[];
   readonly account: Address | undefined;
   readonly clock: Clock | null;
+  readonly clockError: string | null;
   readonly contract: Address;
   readonly onDone: () => void;
 }) {
@@ -54,7 +55,7 @@ export function MilestonesCard({ order, milestones, account, clock, contract, on
               </td>
               <td className="text-right">
                 {clock === null ? (
-                  <span className="t-micro text-orv-ink-2">Reading chain time…</span>
+                  <span className="t-micro text-orv-ink-2">{clockError === null ? "Reading chain time…" : "Unavailable, see the timing error above."}</span>
                 ) : (
                   <MilestoneActions order={order} milestone={milestone} contract={contract} actions={milestoneActions(order, milestone, account, clock)} onDone={onDone} />
                 )}
