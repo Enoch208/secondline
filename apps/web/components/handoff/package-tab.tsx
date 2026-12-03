@@ -51,6 +51,7 @@ export function PackageTab({ order, milestones, contract, chainId, preselect }: 
             <input type="checkbox" checked={selected.includes(m.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, m.id] : selected.filter((id) => id !== m.id))} />
             <span className="font-mono">{milestoneLabel(m.id)}</span>
             <span>{amountText(m.amount, info)}</span>
+            {m.version === null ? null : <span className="tnum font-mono text-[12px] text-orv-ink-2">version {m.version.toString()}</span>}
             <span className="font-mono text-[12px] text-orv-ink-2">{m.assignee.slice(0, 8)}…</span>
           </label>
         ))}

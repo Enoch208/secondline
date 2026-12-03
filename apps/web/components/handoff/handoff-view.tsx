@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/pages/PageHeader";
 import { TileSkeleton } from "@/components/pages/Tile";
 import { deployments } from "@/lib/deployment";
 import { useEscrowTarget } from "@/lib/escrow-context";
-import { useClock } from "@/lib/use-periods";
+import { useClockState } from "@/lib/use-periods";
 import { useOrder } from "@/lib/use-order";
 
 import { ConsentTab } from "./consent-tab";
@@ -29,7 +29,7 @@ export function HandoffView({ orderId, preselect }: { readonly orderId: bigint; 
   const connection = useConnection();
   const target = useEscrowTarget();
   const state = useOrder(orderId);
-  const clock = useClock();
+  const { clock, error: clockError } = useClockState();
   const isCustomer = state.status === "ready" && connection.address?.toLowerCase() === state.order.customer.toLowerCase();
   const [tab, setTab] = useState<TabId>(isCustomer ? "package" : "quote");
   const header = (
@@ -44,7 +44,7 @@ export function HandoffView({ orderId, preselect }: { readonly orderId: bigint; 
   if (state.status === "error") return shell(<Banner tone="danger">{state.message}</Banner>);
   if (state.status === "loading") return shell(<TileSkeleton />);
   if (state.order.status !== "Active") return shell(<Banner tone="warning">Only active orders can hand off work.</Banner>);
-  const shared = { order: state.order, milestones: state.milestones, contract: target.address, chainId: target.chain.id };
+  const shared = { order: state.order, milestones: state.milestones, contract: target.address, chainId: target.chain.id, version: target.version };
   return shell(
     <>
       <div role="tablist" aria-label="Handoff steps" className="flex w-fit flex-wrap rounded-lg border border-border p-0.5">
@@ -63,6 +63,7 @@ export function HandoffView({ orderId, preselect }: { readonly orderId: bigint; 
           </button>
         ))}
       </div>
+      {clockError === null ? null : <Banner tone="danger">{clockError}</Banner>}
       <div className="orv-swap" key={tab}>
         {tab === "package" ? <PackageTab {...shared} preselect={preselect} /> : null}
         {tab === "quote" ? <QuoteTab {...shared} /> : null}
